@@ -1,0 +1,21 @@
+# Mercado Pago (Checkout Pro): preferencia -> init_point -> pagina alojada -> retorno -> GET /v1/payments/{id} + webhook firmado.
+# Importes en COP (centavos): 15 000 a 250 000 COP. Tarjetas del laboratorio que reproducen titulares APRO/OTHE/FUND/EXPI y 3DS
+# (ver docs/providers/mercadopago-cards.yaml; la tarjeta con emisor no disponible 4000000000000119 queda in_process y se omite).
+name: mercadopago
+profile: mercadopago
+merchant: "1"
+rate_per_min: 120
+duration_seconds: 60
+concurrency: 20
+arrival: constant
+client_ips: 200
+currency: COP
+amount: {min: 1500000, max: 25000000}
+three_ds_otp: "123456"
+webhook_wait_seconds: 30
+cards:
+  - {pan: "4242424242424242", weight: 70, expect: APPROVED}             # APRO
+  - {pan: "4000000000000002", weight: 10, expect: DECLINED}             # OTHE (cc_rejected_other_reason)
+  - {pan: "4000000000009995", weight: 6,  expect: DECLINED}             # FUND (cc_rejected_insufficient_amount)
+  - {pan: "4000000000000069", weight: 4,  expect: DECLINED}             # EXPI (cc_rejected_bad_filled_date)
+  - {pan: "4000002500003155", weight: 10, three_ds: true, expect: APPROVED}   # 3DS con OTP correcto

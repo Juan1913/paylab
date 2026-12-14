@@ -1,0 +1,32 @@
+# Tarjetas y escenarios de prueba PUBLICADOS por Transbank para el ambiente de integracion de Webpay Plus
+# Fuente: https://www.transbankdevelopers.cl/documentacion/como_empezar (consultada 2026-12-14). Datos publicos de prueba; cualquier fecha de expiracion.
+# result: approve | decline_05 | insufficient_51 | expired_54 | issuer_91 | three_ds_challenge | three_ds_fail
+# Transbank solo publica "Aprobada" / "Rechazada": el rechazo se carga como decline_05 (decision de laboratorio; no publica el motivo).
+# En el lab, el commit de un rechazo devuelve status FAILED con response_code -4 (nivel 1).
+profile: transbank
+source: https://www.transbankdevelopers.cl/documentacion/como_empezar
+authentication_form:   # formulario de autenticacion del emisor en integracion (el lab usa el 3DS/OTP generico del nucleo)
+  rut: "11.111.111-1"
+  password: "123"
+cards:
+  - {name: "VISA (credito)",            pan: "4051885600446623", cvv: "123",  exp: any, published: "Aprobada",  result: approve, payment_type_code: VN}
+  - {name: "AMEX",                      pan: "370000000002032",  cvv: "1234", exp: any, published: "Aprobada",  result: approve, payment_type_code: VN}
+  - {name: "MASTERCARD",               pan: "5186059559590568", cvv: "123",  exp: any, published: "Rechazada", result: decline_05, payment_type_code: VN}
+  - {name: "Redcompra (debito) 1",      pan: "4051884239937763", cvv: null,   exp: any, published: "Aprobada",  result: approve, payment_type_code: VD}
+  - name: "Redcompra (debito) 2"
+    pan: "4511346660037060"
+    cvv: null
+    exp: any
+    published: "Aprobada"
+    result: approve
+    payment_type_code: VD
+    lab_note: >
+      NO cumple Luhn (verificado). El nucleo valida Luhn antes de autorizar (CheckoutService) y el adquirente simulado responde 14,
+      asi que con el nucleo actual NO se aprobara. Requiere cambio compartido (permitir PAN de prueba publicados sin Luhn) o dejarla como caso conocido.
+  - {name: "Redcompra (debito) 3",      pan: "5186008541233829", cvv: null,   exp: any, published: "Rechazada", result: decline_05, payment_type_code: VD}
+  - {name: "Prepago VISA",              pan: "4051886000056590", cvv: "123",  exp: any, published: "Aprobada",  result: approve, payment_type_code: VP}
+  - {name: "Prepago MASTERCARD",        pan: "5186174110629480", cvv: "123",  exp: any, published: "Rechazada", result: decline_05, payment_type_code: VP}
+notes:
+  - "El checkout alojado del nucleo exige CVV de 3-4 digitos: para las Redcompra (cvv n/a) usar 123 en el lab."
+  - "payment_type_code se deriva de BIN+ultimos4 de estas tarjetas (TbkRules.paymentType); cualquier otra tarjeta es VN."
+  - "Tarjetas de los demas escenarios genericos (3DS, fondos, emisor caido) NO estan publicadas por Transbank: no se inventan aqui."

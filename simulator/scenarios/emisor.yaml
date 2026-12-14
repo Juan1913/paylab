@@ -1,0 +1,20 @@
+# Codigos de respuesta realistas del emisor ISO 8583 (docs/providers/issuer-cards.yaml). Solo tarjetas de resultado fijo.
+# Los codigos 55/57/62/41/43/12/13/58/75 el nucleo los trata como rechazo (DECLINED).
+name: emisor
+merchant: "1"
+payments: 40
+concurrency: 4
+rate_per_sec: 4
+currency: COP
+amount: {min: 10000, max: 50000}
+cards:
+  - {pan: "4242424242424242", weight: 10, expect: APPROVED}
+  - {pan: "4599000000000108", weight: 2, expect: DECLINED}   # 55
+  - {pan: "4599000000000207", weight: 2, expect: DECLINED}   # 57
+  - {pan: "4599000000000405", weight: 2, expect: DECLINED}   # 62
+  - {pan: "4599000000000603", weight: 1, expect: DECLINED}   # 41
+  - {pan: "4599000000000702", weight: 1, expect: DECLINED}   # 43
+  - {pan: "4599000000000801", weight: 1, expect: DECLINED}   # 12
+  - {pan: "4599000000000900", weight: 1, expect: DECLINED}   # 13
+  - {pan: "4599000000001007", weight: 1, expect: DECLINED}   # 58
+  - {pan: "4599000000001106", weight: 1, expect: DECLINED}   # 75

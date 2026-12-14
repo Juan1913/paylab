@@ -1,0 +1,20 @@
+# Tarjetas de laboratorio del EMISOR ISO 8583 (ficticias; Luhn valido; ningun PAN de proveedor ni clasico cambia).
+# Solo estas tarjetas tienen estado (saldo / limites diarios). Vencimiento: cualquier fecha futura; CVV de 3 digitos.
+# Los PAN clasicos (4242..., 4000000000000002/9995/0069/0119/3155) y los publicados por proveedores mantienen su resultado fijo.
+# Estado: GET /issuer/config (mgmt) -> lab_card_state; PATCH {"reset_state":true} lo reinicia. Limites diarios por dia UTC.
+profile: issuer
+issuer_cards:
+  - {pan: "4599000000000108", issuer: andino,   result_code: "55", message: incorrect_pin,            note: "PIN/credencial incorrecta"}
+  - {pan: "4599000000000207", issuer: andino,   result_code: "57", message: transaction_not_permitted, note: "ecommerce deshabilitado para el titular"}
+  - {pan: "4599000000000306", issuer: andino,   result_code: "61", message: exceeds_amount_limit,     note: "61 si monto > 100000 (aprueba hasta 100000 inclusive)", per_txn_limit: 100000}
+  - {pan: "4599000000000405", issuer: andino,   result_code: "62", message: restricted_card,          note: "tarjeta restringida"}
+  - {pan: "4599000000000504", issuer: andino,   result_code: "65", message: exceeds_count_limit,      note: "aprueba 3 veces por dia UTC; la 4a da 65", daily_count: 3}
+  - {pan: "4599000000000603", issuer: andino,   result_code: "41", message: lost_card}
+  - {pan: "4599000000000702", issuer: andino,   result_code: "43", message: stolen_card}
+  - {pan: "4599000000000801", issuer: andino,   result_code: "12", message: invalid_transaction}
+  - {pan: "4599000000000900", issuer: andino,   result_code: "13", message: invalid_amount}
+  - {pan: "4599000000001007", issuer: andino,   result_code: "58", message: terminal_not_permitted}
+  - {pan: "4599000000001106", issuer: andino,   result_code: "75", message: pin_tries_exceeded}
+  - {pan: "5186000000000104", issuer: pacifico, result_code: "00|51|61", note: "credito: cupo 200000; limite diario acumulado 150000 (61); sin cupo 51", balance: 200000, daily_amount: 150000}
+  - {pan: "5186000000000203", issuer: pacifico, result_code: "00|51", note: "debito: saldo 50000; monto mayor al disponible 51; un reverso devuelve el saldo", balance: 50000}
+  - {pan: "4599000000001205", issuer: andino,   result_code: "1A->00|51", note: "exige 3DS (OTP 123456) y luego usa saldo 100000", balance: 100000, three_ds: true}

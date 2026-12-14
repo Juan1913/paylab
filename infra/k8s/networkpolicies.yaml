@@ -1,0 +1,101 @@
+# Denegar todo por defecto; abrir solo lo necesario (equivale a las redes app/cde de docker-compose).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: default-deny, namespace: paylab-app, labels: {paylab: "true"}}
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: default-deny, namespace: paylab-cde, labels: {paylab: "true"}}
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+# DNS
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: allow-dns, namespace: paylab-app, labels: {paylab: "true"}}
+spec:
+  podSelector: {}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: kube-system}}
+      ports: [{protocol: UDP, port: 53}, {protocol: TCP, port: 53}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: allow-dns, namespace: paylab-cde, labels: {paylab: "true"}}
+spec:
+  podSelector: {}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: kube-system}}
+      ports: [{protocol: UDP, port: 53}, {protocol: TCP, port: 53}]
+---
+# core: entra desde el ingress/ALB y desde merchantsim/control; sale hacia el adquirente (CDE) y HTTPS (VPC endpoints / RDS por 5432)
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: core, namespace: paylab-app, labels: {paylab: "true"}}
+spec:
+  podSelector: {matchLabels: {app: core}}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - ipBlock: {cidr: 10.20.0.0/16}   # ALB en subredes publicas (ajustar a vpc_cidr)
+        - podSelector: {matchLabels: {app: merchantsim}}
+        - podSelector: {matchLabels: {app: control}}
+      ports: [{protocol: TCP, port: 8080}, {protocol: TCP, port: 8081}]
+  egress:
+    - to:
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: paylab-cde}}
+          podSelector: {matchLabels: {app: acquirer}}
+      ports: [{protocol: TCP, port: 9100}]
+    - to: [{ipBlock: {cidr: 10.20.0.0/16}}]
+      ports: [{protocol: TCP, port: 5432}, {protocol: TCP, port: 443}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: merchantsim, namespace: paylab-app, labels: {paylab: "true"}}
+spec:
+  podSelector: {matchLabels: {app: merchantsim}}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from: [{podSelector: {matchLabels: {app: control}}}]
+      ports: [{protocol: TCP, port: 9200}]
+  egress:
+    - to: [{podSelector: {matchLabels: {app: core}}}]
+      ports: [{protocol: TCP, port: 8080}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: control, namespace: paylab-app, labels: {paylab: "true"}}
+spec:
+  podSelector: {matchLabels: {app: control}}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from: [{ipBlock: {cidr: 10.20.0.0/16}}]
+      ports: [{protocol: TCP, port: 9300}]
+  egress:
+    - to:
+        - podSelector: {matchLabels: {app: core}}
+      ports: [{protocol: TCP, port: 8080}]
+    - to:
+        - podSelector: {matchLabels: {app: merchantsim}}
+      ports: [{protocol: TCP, port: 9200}]
+---
+# acquirer (CDE): solo acepta de core (namespace app) por 9100; sin salida
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: acquirer, namespace: paylab-cde, labels: {paylab: "true"}}
+spec:
+  podSelector: {matchLabels: {app: acquirer}}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: paylab-app}}
+          podSelector: {matchLabels: {app: core}}
+      ports: [{protocol: TCP, port: 9100}]

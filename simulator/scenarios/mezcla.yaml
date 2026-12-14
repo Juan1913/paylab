@@ -1,0 +1,16 @@
+# Mezcla realista: aprobados, rechazos genericos, fondos insuficientes, vencida, emisor caido y 3DS.
+name: mezcla
+merchant: "2"
+payments: 60
+concurrency: 4
+rate_per_sec: 5
+currency: COP
+amount: {min: 5000, max: 250000}
+three_ds_otp: "123456"
+cards:
+  - {pan: "4242424242424242", weight: 70, expect: APPROVED}
+  - {pan: "4000000000000002", weight: 10, expect: DECLINED}
+  - {pan: "4000000000009995", weight: 5, expect: DECLINED}
+  - {pan: "4000000000000069", weight: 3, expect: DECLINED}
+  - {pan: "4000000000000119", weight: 2, expect: CREATED}
+  - {pan: "4000002500003155", weight: 10, three_ds: true, expect: APPROVED}

@@ -1,0 +1,57 @@
+# Tarjetas y escenarios de prueba PUBLICADOS por PayU Latam (Colombia) para el simulador del adquirente del laboratorio.
+# Fuente: https://developers-payu-latam.github.io/latam/en/docs/getting-started/test-your-solution.html (repo oficial de la documentacion
+# de la organizacion developers-payu-latam; el host canonico developers.payulatam.com/latam/en/docs/getting-started/test-your-solution.html
+# devolvia 503 "site under maintenance" el 2026-12-14). Fecha de lectura: 2026-12-14. Credenciales y PAN publicos: datos de prueba.
+#
+# REGLA DE PAYU (sandbox, solo test=true): el resultado NO lo decide el PAN sino el titular, el CVV y el mes de vencimiento:
+#   APPROVED -> titular "APPROVED", CVV 777 (AMEX 7777), mes < 6 (la doc dice anio >= 2023; ej. 05/2025)
+#   REJECTED -> titular "REJECTED", CVV 666 (AMEX 6666), mes > 6 (ej. 07/2027)
+#   mes 6 NO esta especificado por PayU. Pending y 3DS: NO VERIFICADO como simularlos en sandbox (no se incluyen escenarios).
+# El numero debe ser valido (Luhn) para la franquicia.
+#
+# En el laboratorio: la Payments API de este perfil aplica la regla REJECTED (titular REJECTED o CVV 666/6666) como decision de PASARELA
+# antes de autorizar; el resto pasa por el autorizador del nucleo, que decide por PAN. Por eso las filas "approve" aqui deben aprobar
+# en el adquirente simulado (cualquier PAN Luhn-valido aprueba por defecto) y las filas "decline_05" las rechaza la pasarela.
+# Los anios de la doc (2023/2025) YA ESTAN VENCIDOS en 2026 (el nucleo rechaza vencidas): el laboratorio usa 2030 con el mismo mes.
+# Si el simulador del adquirente quisiera reproducir la regla por titular/CVV necesitaria que el nucleo se los enviara (cambio compartido).
+profile: payu
+source_checked: "2026-12-14"
+currency: COP
+cards:
+  # --- PAN publicados (Colombia). El resultado depende de titular/CVV/mes, no del PAN.
+  - {brand: VISA,       pan: "4111111111111111", holder: APPROVED, cvv: "777", exp: "05/2030", outcome: approve,    published_in: "ficha sec. 8 / test-your-solution"}
+  - {brand: VISA,       pan: "4097440000000004", holder: APPROVED, cvv: "777", exp: "05/2030", outcome: approve}
+  - {brand: VISA,       pan: "4037997623271984", holder: APPROVED, cvv: "777", exp: "05/2030", outcome: approve}
+  - {brand: VISA,       pan: "4111111111111111", holder: REJECTED, cvv: "666", exp: "07/2030", outcome: decline_05, response_code: PAYMENT_NETWORK_REJECTED, pol_code: 4}
+  - {brand: VISA,       pan: "4097440000000004", holder: REJECTED, cvv: "666", exp: "07/2030", outcome: decline_05, response_code: PAYMENT_NETWORK_REJECTED, pol_code: 4}
+  - {brand: VISA_DEBIT, pan: "4509420000000008", holder: APPROVED, cvv: "777", exp: "05/2030", outcome: approve}
+  - {brand: MASTERCARD, pan: "5471300000000003", holder: APPROVED, cvv: "777", exp: "05/2030", outcome: approve}
+  - {brand: MASTERCARD, pan: "5120697176068275", holder: APPROVED, cvv: "777", exp: "05/2030", outcome: approve}
+  - {brand: MASTERCARD, pan: "5471300000000003", holder: REJECTED, cvv: "666", exp: "07/2030", outcome: decline_05, response_code: PAYMENT_NETWORK_REJECTED, pol_code: 4}
+  - {brand: AMEX,       pan: "377813000000001",  holder: APPROVED, cvv: "7777", exp: "05/2030", outcome: approve}
+  - {brand: AMEX,       pan: "377847626810864",  holder: APPROVED, cvv: "7777", exp: "05/2030", outcome: approve}
+  - {brand: AMEX,       pan: "377813000000001",  holder: REJECTED, cvv: "6666", exp: "07/2030", outcome: decline_05, response_code: PAYMENT_NETWORK_REJECTED, pol_code: 4}
+  - {brand: DINERS,     pan: "36032400000007",   holder: APPROVED, cvv: "777", exp: "05/2030", outcome: approve, note: "el perfil del laboratorio solo acepta VISA/MASTERCARD/AMEX"}
+  - {brand: CODENSA,    pan: "5907120000000009", holder: APPROVED, cvv: "777", exp: "05/2030", outcome: approve, note: "no soportada por el perfil (solo VISA/MASTERCARD/AMEX)"}
+  - {brand: DAVIVIENDA, pan: "5247081012761500", holder: APPROVED, cvv: "777", exp: "05/2030", outcome: approve}
+  - {brand: NEQUI,      pan: "4093551018099251", holder: APPROVED, cvv: "777", exp: "05/2030", outcome: approve}
+  - {brand: CRM,        pan: "5282096712463427", holder: APPROVED, cvv: "777", exp: "05/2030", outcome: approve}
+
+# Estados y codigos de respuesta de PayU que produce el perfil (tabla de la ficha, sec. 7; doc "response codes and variables").
+states:
+  APPROVED: {transactionState_lap: 4, polTransactionState: 4, state_pol_confirmation: 4, response: APPROVED, polResponseCode: 1}
+  DECLINED: {transactionState_lap: 6, polTransactionState: 6, state_pol_confirmation: 6}
+  ERROR:    {transactionState_lap: 104, polTransactionState: 6, state_pol_confirmation: null, note: "no se confirma (sin estado final de PayU)"}
+  EXPIRED:  {transactionState_lap: 5, polTransactionState: 5, state_pol_confirmation: 5, response: EXPIRED_TRANSACTION, polResponseCode: 20}
+  PENDING:  {transactionState_lap: 7, polTransactionState: 7, state_pol_confirmation: null, note: "no se confirma hasta estado final"}
+# Mapeo del resultado del adquirente simulado (ISO 8583 simplificado del nucleo) a codigos PayU (decision de laboratorio, aplicado por el perfil).
+acquirer_mapping:
+  "00": {state: APPROVED, response: APPROVED, pol: 1}
+  "05": {state: DECLINED, response: ENTITY_DECLINED, pol: 5}
+  "51": {state: DECLINED, response: INSUFFICIENT_FUNDS, pol: 6}
+  "54": {state: DECLINED, response: EXPIRED_CARD, pol: 9}
+  "14": {state: DECLINED, response: INVALID_CARD, pol: 7}
+  "FR": {state: DECLINED, response: ANTIFRAUD_REJECTED, pol: 23}
+  "91": {state: ERROR, response: ERROR, pol: 9999, note: "el nucleo reintenta; por API la transaccion termina en ERROR"}
+  "96": {state: ERROR, response: ERROR, pol: 9999}
+  "1A": {state: DECLINED, response: CREDIT_CARD_NOT_AUTHORIZED_FOR_INTERNET_TRANSACTIONS, pol: 22, note: "3DS no emulado por Payments API"}

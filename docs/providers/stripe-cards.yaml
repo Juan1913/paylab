@@ -1,0 +1,35 @@
+# Tarjetas de prueba PUBLICADAS por Stripe (sandbox), con el resultado que debe producir el simulador del adquirente.
+# Fuente primaria: https://docs.stripe.com/testing y https://docs.stripe.com/payments/3d-secure/authentication-flow (consulta 2026-12-14).
+# result: approve | decline_05 | insufficient_51 | expired_54 | issuer_91 | three_ds_challenge | three_ds_fail
+# Vencimiento: cualquier fecha futura; CVC de 3 digitos (4 en Amex). OTP del ACS de laboratorio: 123456.
+# stripe_outcome = lo que documenta Stripe; lab_note = como se aproxima en el laboratorio (el nucleo solo distingue estos resultados).
+# NO incluida: 4000000000003063 (no figura en https://docs.stripe.com/testing; NO VERIFICADA, no usar).
+profile: stripe
+cards:
+  # ---- exito ----
+  - {pan: "4242424242424242", brand: visa, result: approve, stripe_outcome: "pago exitoso; soporta 3DS pero no inscrita, no se pide autenticar"}
+  - {pan: "378282246310005", brand: amex, result: approve, stripe_outcome: "no soporta 3DS; el pago sigue sin autenticacion"}
+  # ---- rechazos ----
+  - {pan: "4000000000000002", brand: visa, result: decline_05, stripe_error_code: card_declined, stripe_decline_code: generic_decline}
+  - {pan: "4000000000009995", brand: visa, result: insufficient_51, stripe_error_code: card_declined, stripe_decline_code: insufficient_funds}
+  - {pan: "4000000000009987", brand: visa, result: decline_05, stripe_error_code: card_declined, stripe_decline_code: lost_card, lab_note: "el nucleo no distingue lost_card: se muestra generic_decline"}
+  - {pan: "4000000000009979", brand: visa, result: decline_05, stripe_error_code: card_declined, stripe_decline_code: stolen_card, lab_note: "el nucleo no distingue stolen_card: se muestra generic_decline"}
+  - {pan: "4000000000000069", brand: visa, result: expired_54, stripe_error_code: expired_card}
+  - {pan: "4000000000000127", brand: visa, result: decline_05, stripe_error_code: incorrect_cvc, lab_note: "aproximado como rechazo generico"}
+  - {pan: "4000000000000119", brand: visa, result: issuer_91, stripe_error_code: processing_error}
+  - {pan: "4000000000006975", brand: visa, result: decline_05, stripe_error_code: card_declined, stripe_decline_code: card_velocity_exceeded, lab_note: "aproximado como rechazo generico"}
+  # ---- 3DS ----
+  - {pan: "4000002500003155", brand: visa, result: three_ds_challenge, stripe_outcome: "requiere autenticacion on-session; tras completar el OTP el pago se aprueba"}
+  - {pan: "4000000000003220", brand: visa, result: three_ds_challenge, stripe_outcome: "3DS2 obligatorio; debe completarse para que el pago tenga exito"}
+  - {pan: "4000008400000027", brand: visa, result: three_ds_challenge, stripe_outcome: "3DS obligatorio; debe completarse"}
+  - {pan: "4000002760003184", brand: visa, result: three_ds_challenge, stripe_outcome: "requiere autenticacion en todas las transacciones"}
+  - {pan: "4000003800000446", brand: visa, result: three_ds_challenge, stripe_outcome: "one-time/on-session requieren autenticacion (off-session no aplica en el lab)"}
+  - {pan: "4000000032200000", brand: visa, result: three_ds_challenge, stripe_outcome: "autenticacion obligatoria y exitosa por flujo frictionless", lab_note: "el lab siempre muestra el reto OTP"}
+  - {pan: "4000008400001629", brand: visa, result: three_ds_fail, stripe_error_code: card_declined, stripe_outcome: "autenticacion requerida; tras autenticar el pago se rechaza", lab_note: "aproximado: fallar el reto OTP (3 intentos) produce payment_intent_authentication_failure; el lab no encadena reto aprobado + rechazo"}
+  - {pan: "4000008260003178", brand: visa, result: three_ds_fail, stripe_error_code: card_declined, stripe_decline_code: insufficient_funds, stripe_outcome: "requiere autenticacion; se rechaza con insufficient_funds incluso tras autenticar", lab_note: "aproximado como fallo del reto"}
+  - {pan: "4000008400001280", brand: visa, result: three_ds_fail, stripe_error_code: card_declined, stripe_outcome: "autenticacion requerida; el lookup 3DS falla con error de procesamiento", lab_note: "aproximado como fallo del reto"}
+  - {pan: "4000000000003097", brand: visa, result: issuer_91, stripe_outcome: "intentar 3DS produce error de procesamiento", lab_note: "aproximado como error de emisor/procesamiento"}
+  - {pan: "4000000000003055", brand: visa, result: approve, stripe_outcome: "3DS soportado pero no obligatorio"}
+scenarios_3ds:
+  - {id: otp_ok, card: "4000002500003155", otp: "123456", expect: approve, stripe_status_path: "requires_action -> succeeded"}
+  - {id: otp_fail, card: "4000002500003155", otp: "000000 (x3)", expect: three_ds_fail, stripe_status_path: "requires_action -> requires_payment_method (payment_intent_authentication_failure)"}

@@ -1,0 +1,29 @@
+# Trafico PayPal (Orders v2): OAuth2 -> crear orden -> pagina alojada -> captura -> consulta -> webhook firmado.
+# Tarjetas de docs/providers/paypal-cards.yaml. En PayPal el rechazo no genera webhook y la orden queda VOIDED,
+# que el driver mapea a CANCELLED (asi solo se esperan webhooks de los pagos aprobados).
+name: paypal
+profile: paypal
+merchant: "1"
+concurrency: 20
+rate_per_min: 120
+duration_seconds: 30
+arrival: poisson
+currency: USD
+amount: {min: 500, max: 30000}   # 5.00 a 300.00 USD
+three_ds_otp: "123456"
+webhook_wait_seconds: 30
+client_ips: 100
+cards:
+  - {pan: "4012888888881881", name: "Comprador Lab", weight: 18, expect: APPROVED}
+  - {pan: "4005519200000004", name: "Comprador Lab", weight: 12, expect: APPROVED}
+  - {pan: "4012000033330026", name: "Comprador Lab", weight: 8, expect: APPROVED}
+  - {pan: "4217651111111119", name: "Comprador Lab", weight: 6, expect: APPROVED}
+  - {pan: "4500600000000061", name: "Comprador Lab", weight: 6, expect: APPROVED}
+  - {pan: "2223000048400011", name: "Comprador Lab", weight: 14, expect: APPROVED}
+  - {pan: "371449635398431", cvv: "1234", name: "Comprador Lab", weight: 8, expect: APPROVED}
+  - {pan: "36461510000039", name: "Comprador Lab", weight: 2, expect: APPROVED}
+  - {pan: "3636500000000260", name: "Comprador Lab", weight: 3, expect: APPROVED}
+  - {pan: "4000000000000002", name: "CCREJECT-REFUSED", weight: 6, expect: CANCELLED}
+  - {pan: "4000000000009995", name: "CCREJECT-IF", weight: 4, expect: CANCELLED}
+  - {pan: "4000000000000069", name: "CCREJECT-EC", weight: 2, expect: CANCELLED}
+  - {pan: "4000002500003155", name: "Comprador Lab", weight: 10, three_ds: true, expect: APPROVED}

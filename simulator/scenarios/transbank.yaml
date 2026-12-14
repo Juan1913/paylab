@@ -1,0 +1,20 @@
+# Webpay Plus REST v1.2 (Transbank): sin webhook; el comercio hace commit en el servidor (Finish) y consulta el estado.
+# Tarjetas publicadas por Transbank (docs/providers/transbank-cards.yaml). Se omite la Redcompra 4511 3466 6003 7060 (no pasa Luhn).
+# Las Redcompra no tienen CVV publicado: el checkout del lab exige 3 digitos, se usa 123.
+name: transbank
+profile: transbank
+merchant: "1"          # el comercio 2 es de captura diferida (ver transbank-diferida.yaml)
+currency: CLP
+amount: {min: 1990, max: 89990}   # pesos enteros, sin decimales
+rate_per_min: 300
+duration_seconds: 20
+client_ips: 100
+expect_webhooks: false
+cards:
+  - {pan: "4051885600446623", cvv: "123",  weight: 40, expect: APPROVED, name: "Visa Credito"}
+  - {pan: "370000000002032",  cvv: "1234", weight: 10, expect: APPROVED, name: "Amex"}
+  - {pan: "4051884239937763", cvv: "123",  weight: 15, expect: APPROVED, name: "Redcompra 1"}
+  - {pan: "4051886000056590", cvv: "123",  weight: 10, expect: APPROVED, name: "Prepago Visa"}
+  # Las tarjetas "Rechazada" publicadas (5186...) hoy las APRUEBA el adquirente simulado (solo conoce los PAN genericos).
+  # Decision de laboratorio: los rechazos usan el PAN generico 4000000000000002 (05). Ver informe: cambio compartido pendiente.
+  - {pan: "4000000000000002", cvv: "123",  weight: 25, expect: DECLINED, name: "Rechazo generico (05)"}

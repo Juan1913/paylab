@@ -1,0 +1,75 @@
+# Tarjetas/escenarios PUBLICADOS por el proveedor (sandbox) para el perfil wompi. Datos falsos.
+# Fuente: https://docs.wompi.co/en/docs/colombia/datos-de-prueba-en-sandbox/ (ficha wompi.md, seccion 6).
+# result: approve|decline_05|insufficient_51|expired_54|issuer_91|three_ds_challenge|three_ds_fail  (codigo que debe producir el adquirente simulado)
+# El PAN 4242... ya aprueba por defecto en el simulador; 4111... hay que cargarlo como decline_05 (hoy el simulador aprueba toda Luhn-valida no listada).
+profile: wompi
+cards:
+  - id: wompi-card-approved
+    channel: hosted_card           # pagina de pago alojada; se paga con exp futuro y CVC de 3 digitos
+    pan: "4242424242424242"
+    exp: "12/30"
+    cvv: "123"
+    result: approve
+    provider_status: APPROVED
+  - id: wompi-card-declined
+    channel: hosted_card
+    pan: "4111111111111111"
+    exp: "12/30"
+    cvv: "123"
+    result: decline_05
+    provider_status: DECLINED
+  - id: wompi-card-other
+    channel: hosted_card
+    pan: "<cualquier otra tarjeta>"
+    result: issuer_91              # proveedor: ERROR. En el lab 91 deja la sesion abierta y reintentable (ver limites en wompi.md)
+    provider_status: ERROR
+    note: "No es una tarjeta concreta: cargar como regla por defecto solo si se quiere reproducir; el simulador actual aprueba el resto."
+# Metodos simulados por el propio adaptador (NO pasan por el adquirente; no hay que cargarlos en el simulador).
+# Se envian en POST /wompi/v1/transactions -> payment_method. Resultado final unos 2 s despues (el metodo nace PENDING).
+simulated_methods:
+  - id: wompi-nequi-approved
+    payment_method: {type: NEQUI, phone_number: "3991111111"}
+    result: approve
+    provider_status: APPROVED
+  - id: wompi-nequi-declined
+    payment_method: {type: NEQUI, phone_number: "3992222222"}
+    result: decline_05
+    provider_status: DECLINED
+  - id: wompi-nequi-error
+    payment_method: {type: NEQUI, phone_number: "<otro numero 3XXXXXXXXX>"}
+    result: issuer_91
+    provider_status: ERROR
+  - id: wompi-pse-approved
+    payment_method: {type: PSE, financial_institution_code: "1"}   # requiere user_type, user_legal_id_type, user_legal_id, payment_description y customer_data{phone_number,full_name}
+    result: approve
+    provider_status: APPROVED
+  - id: wompi-pse-declined
+    payment_method: {type: PSE, financial_institution_code: "2"}
+    result: decline_05
+    provider_status: DECLINED
+  - id: wompi-pse-error
+    payment_method: {type: PSE, financial_institution_code: "<otro codigo>"}   # decision de laboratorio: el resto de codigos => ERROR
+    result: issuer_91
+    provider_status: ERROR
+  - id: wompi-daviplata-approved
+    payment_method: {type: DAVIPLATA, otp: "574829"}   # el OTP viaja en payment_method.otp (simplificacion de laboratorio)
+    result: approve
+    provider_status: APPROVED
+  - id: wompi-daviplata-declined
+    payment_method: {type: DAVIPLATA, otp: "932015"}
+    result: decline_05
+    provider_status: DECLINED
+  - id: wompi-daviplata-insufficient
+    payment_method: {type: DAVIPLATA, otp: "186743"}
+    result: insufficient_51
+    provider_status: DECLINED
+  - id: wompi-daviplata-error
+    payment_method: {type: DAVIPLATA, otp: "999999"}
+    result: issuer_91
+    provider_status: ERROR
+  - id: wompi-daviplata-pending
+    payment_method: {type: DAVIPLATA, otp: "<otro de 6 digitos>"}
+    result: issuer_91
+    provider_status: PENDING   # queda PENDING hasta que la sesion expira (30 min) => ERROR
+not_implemented:
+  - "Bancolombia (QR/boton/transferencia), Puntos Colombia, BNPL, Su+ Pay, tokens de tarjeta (/tokens/cards) y payment_sources."

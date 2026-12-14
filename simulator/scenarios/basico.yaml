@@ -1,0 +1,10 @@
+# Flujo feliz: pocos pagos aprobados con la tarjeta de prueba estandar.
+name: basico
+merchant: "1"
+payments: 5
+concurrency: 1
+rate_per_sec: 1
+currency: COP
+amount: {min: 10000, max: 50000}
+cards:
+  - {pan: "4242424242424242", weight: 1, expect: APPROVED}

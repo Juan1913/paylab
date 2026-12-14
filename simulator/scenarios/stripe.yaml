@@ -1,0 +1,18 @@
+# Trafico con la API real de Stripe (Checkout Sessions, hosted_page): auth Bearer sk_test_, webhooks Stripe-Signature.
+name: stripe
+profile: stripe
+merchant: "1"
+concurrency: 6
+rate_per_min: 300
+duration_seconds: 20
+currency: USD
+amount: {min: 500, max: 25000}   # centavos de USD (5 a 250 USD)
+three_ds_otp: "123456"
+cards:
+  - {pan: "4242424242424242", weight: 55, expect: APPROVED}
+  - {pan: "378282246310005", weight: 5, expect: APPROVED}
+  - {pan: "4000000000000002", weight: 10, expect: DECLINED}
+  - {pan: "4000000000009995", weight: 5, expect: DECLINED}
+  - {pan: "4000000000000069", weight: 3, expect: DECLINED}
+  - {pan: "4000000000000119", weight: 2, expect: CREATED}   # processing_error: el nucleo deja la sesion abierta (reintentable)
+  - {pan: "4000002500003155", weight: 20, three_ds: true, expect: APPROVED}

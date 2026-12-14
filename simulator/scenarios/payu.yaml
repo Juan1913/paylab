@@ -1,0 +1,23 @@
+# PayU Latam (Colombia): WebCheckout firmado (MD5) + Reports API + confirmacion (webhook form-urlencoded).
+# Tarjetas de payu-cards.yaml (titular/CVV publicados por PayU). La regla REJECTED por titular/CVV solo la aplica la Payments API del nucleo;
+# en la pagina alojada (WebCheckout) decide el PAN en el adquirente simulado, asi que los rechazos usan los PAN de rechazo del laboratorio.
+# Importes en centavos de COP: 5.000 a 250.000 pesos.
+name: payu
+profile: payu
+merchant: "1"
+concurrency: 20
+rate_per_min: 300
+duration_seconds: 20
+arrival: constant
+currency: COP
+amount: {min: 500000, max: 25000000}
+client_ips: 200
+webhook_wait_seconds: 30
+cards:
+  - {pan: "4111111111111111", name: APPROVED, cvv: "777",  exp: "05/30", weight: 30, expect: APPROVED}
+  - {pan: "4097440000000004", name: APPROVED, cvv: "777",  exp: "05/30", weight: 15, expect: APPROVED}
+  - {pan: "5471300000000003", name: APPROVED, cvv: "777",  exp: "05/30", weight: 20, expect: APPROVED}
+  - {pan: "5120697176068275", name: APPROVED, cvv: "777",  exp: "05/30", weight: 10, expect: APPROVED}
+  - {pan: "377813000000001",  name: APPROVED, cvv: "7777", exp: "05/30", weight: 5,  expect: APPROVED}
+  - {pan: "4000000000000002", name: REJECTED, cvv: "666",  exp: "07/30", weight: 14, expect: DECLINED}   # rechazo generico (05)
+  - {pan: "4000000000009995", name: REJECTED, cvv: "666",  exp: "07/30", weight: 6,  expect: DECLINED}   # fondos insuficientes (51)

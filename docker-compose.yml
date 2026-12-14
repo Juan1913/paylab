@@ -1,0 +1,229 @@
+name: paylab
+# Laboratorio de pasarela de pagos. SOLO datos falsos. Solo escucha en 127.0.0.1.
+x-hardened: &hardened
+  restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  tmpfs: [/tmp]
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: paylab
+    volumes: [dbdata:/var/lib/postgresql/data]
+    networks: [cde]
+    mem_limit: 384m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d paylab"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  issuer:
+    # Emisor ficticio ISO 8583 (TCP :9300, solo red cde, sin puerto publicado). Control interno HTTP :9301 SOLO en mgmt
+    # (alias issuer-ctl, solo existe en esa red), autenticado con ISSUER_CONTROL_TOKEN. Ver docs/contracts/issuer-v1.md.
+    <<: *hardened
+    build: {context: ./simulator, args: {CMD: issuer, PORT: "9300"}}
+    image: paylab-issuer:dev
+    environment:
+      ISSUER_CONTROL_TOKEN: ${ISSUER_CONTROL_TOKEN:-}   # vacio = control deshabilitado (genera uno con scripts/init-env.sh --update)
+      ISSUER_LATENCY_P50_MS: ${ISSUER_LATENCY_P50_MS:-}   # vacio = defecto de cada emisor (andino 60/180, pacifico 90/260, caribe 140/450, generico 80/250)
+      ISSUER_LATENCY_P95_MS: ${ISSUER_LATENCY_P95_MS:-}
+      ISSUER_ERROR_RATE: ${ISSUER_ERROR_RATE:-}
+      ISSUER_TIMEOUT_RATE: ${ISSUER_TIMEOUT_RATE:-}
+      ISSUER_DOWN: ${ISSUER_DOWN:-}
+    networks:
+      cde: {}
+      mgmt: {aliases: [issuer-ctl]}
+    mem_limit: 64m
+    healthcheck:
+      test: ["CMD", "/app", "healthcheck"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  acquirer:
+    <<: *hardened
+    build: {context: ./simulator, args: {CMD: acquirer, PORT: "9100"}}
+    image: paylab-acquirer:dev
+    environment:
+      ACQ_ISSUER_ADDR: issuer:9300
+      ACQ_ISSUER_TIMEOUT_MS: ${ACQ_ISSUER_TIMEOUT_MS:-2000}   # el nucleo corta a los 5 s: timeout + reversos debe quedar por debajo
+      ACQ_REVERSAL_TIMEOUT_MS: ${ACQ_REVERSAL_TIMEOUT_MS:-800}
+      ACQ_REVERSAL_RETRIES: ${ACQ_REVERSAL_RETRIES:-1}
+      ACQ_STANDIN: ${ACQ_STANDIN:-off}                       # off | approve (solo si el emisor es inalcanzable)
+      ACQ_STANDIN_LIMIT: ${ACQ_STANDIN_LIMIT:-100000}
+      ACQ_MSG_TYPE: ${ACQ_MSG_TYPE:-0200}                     # 0200 (compra) | 0100 (solo autorizacion)
+    depends_on: {issuer: {condition: service_healthy}}
+    networks: [cde]
+    mem_limit: 64m
+
+  core:
+    <<: *hardened
+    build: ./core
+    image: paylab-core:dev
+    env_file: .env
+    environment:
+      DATABASE_URL: jdbc:postgresql://db:5432/paylab
+      ACQUIRER_URL: http://acquirer:9100
+      PAYLAB_API_PER_MIN: ${PAYLAB_API_PER_MIN:-600}   # limite por comercio; produccion real seria menor
+    volumes: [./logs:/var/log/paylab]
+    depends_on: {db: {condition: service_healthy}, acquirer: {condition: service_started}}
+    networks: [app, cde, mgmt]
+    mem_limit: 640m
+
+  merchantsim:
+    <<: *hardened
+    build: {context: ./simulator, args: {CMD: merchantsim, PORT: "9200"}}
+    image: paylab-merchantsim:dev
+    env_file: .env
+    environment: {CORE_URL: "http://core:8080"}
+    volumes: [./simulator/scenarios:/scenarios:ro]
+    depends_on: [core]
+    networks: [app]
+    mem_limit: 96m
+
+  edge:
+    <<: *hardened
+    image: nginxinc/nginx-unprivileged:1.27-alpine
+    ports: ["127.0.0.1:8080:8080"]
+    volumes: [./nginx/nginx.conf:/etc/nginx/nginx.conf:ro, ./logs:/var/log/paylab]
+    depends_on: [core]
+    networks: [edge, app, tools]
+    mem_limit: 64m
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/healthz >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  dockerproxy:
+    # Proxy HAProxy propio (control/dockerproxy.haproxy.cfg): solo list/inspect/start/stop/restart/logs/stats
+    # de contenedores; todo lo demas 403 (probado con curl: create, exec, attach, kill, delete, images...).
+    image: haproxy:3.0.11-alpine
+    restart: unless-stopped
+    user: "99:99"                       # usuario haproxy de la imagen, no root
+    group_add: ["${DOCKER_GID:?define DOCKER_GID en .env (stat -c %g /var/run/docker.sock)}"]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: [/tmp]
+    volumes:
+      - ./control/dockerproxy.haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+      # Unico montaje del socket del host, solo en el proxy (nunca en control).
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks: [mgmt]
+    mem_limit: 32m
+    pids_limit: 64
+
+  control:
+    <<: *hardened
+    build: {context: ., dockerfile: control/Dockerfile}
+    image: paylab-control:dev
+    environment:
+      LAB_CONTROL_TOKEN: ${LAB_CONTROL_TOKEN:?define LAB_CONTROL_TOKEN en .env}
+      LAB_ADMIN_TOKEN: ${LAB_ADMIN_TOKEN:?define LAB_ADMIN_TOKEN en .env}
+      CORE_ADMIN_URL: http://core:8080
+      MERCHANTSIM_URL: http://merchantsim:9200
+      DOCKER_HOST: tcp://dockerproxy:2375
+      COMPOSE_PROJECT: paylab
+      SCENARIOS_DIR: /scenarios
+      INFRA_DIR: /infra
+      DATA_DIR: /data
+      PANEL_DIR: /panel
+      CONTROL_URL: http://localhost:8090   # URL publica (la sirve panelproxy)
+      EDGE_URL: http://localhost:8080
+      # Solo lo necesario de .env para /api/access (no se usa env_file: control no debe ver VAULT_KEY, etc.).
+      MERCHANT_1_NAME: ${MERCHANT_1_NAME:-}
+      MERCHANT_1_KEY: ${MERCHANT_1_KEY:-}
+      MERCHANT_2_NAME: ${MERCHANT_2_NAME:-}
+      MERCHANT_2_KEY: ${MERCHANT_2_KEY:-}
+    volumes:
+      - ./simulator/scenarios:/scenarios:ro
+      - ./infra:/infra:ro
+      - controldata:/data            # findings.json, cloud.json, estado de OpenTofu, cache de providers
+    depends_on: [dockerproxy]
+    networks: [mgmt, app]            # SIN ports y sin red con salida a internet
+    mem_limit: 768m                  # los providers de OpenTofu (aws/azurerm) son pesados al aplicar
+    pids_limit: 256
+
+  panelproxy:
+    image: nginxinc/nginx-unprivileged:1.27-alpine
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: [/tmp]
+    volumes: [./control/panelproxy.nginx.conf:/etc/nginx/nginx.conf:ro]
+    ports: ["127.0.0.1:8090:8080"]
+    depends_on: [control]
+    networks: [ui, mgmt]
+    mem_limit: 32m
+
+  localstack-aws:
+    image: localstack/localstack:${LOCALSTACK_AWS_TAG:-latest}
+    profiles: [aws]
+    restart: unless-stopped
+    environment:
+      - LOCALSTACK_AUTH_TOKEN          # pasa el valor del entorno; sin valor por defecto
+      - DEBUG=0
+      - PERSISTENCE=0
+      # - DOCKER_HOST=tcp://dockerproxy:2375
+    networks: [mgmt, cloudegress]
+    # ports: ["127.0.0.1:4566:4566"]  # solo si quieres usar awscli/herramientas desde el host
+    # volumes: ["/var/run/docker.sock:/var/run/docker.sock"]  # necesario para ECS/EKS reales
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:4566/_localstack/health >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 30s
+    mem_limit: 2g          # idle ~0.5-1 GB; RDS y servicios activos suben el consumo (estimacion, no medida)
+    cpus: 2.0
+    security_opt: ["no-new-privileges:true"]
+
+  localstack-azure:
+    image: localstack/localstack-azure:${LOCALSTACK_AZURE_TAG:-latest}
+    profiles: [azure]
+    restart: unless-stopped
+    environment:
+      - LOCALSTACK_AUTH_TOKEN
+      # Container Apps solo plano de control (sin lanzar contenedores): ahorra RAM y evita el docker.sock.
+      # Fuente: https://docs.localstack.cloud/azure/services/container-apps/ (LS_AZURE_CONTAINER_APPS_RUNTIME=0)
+      - LS_AZURE_CONTAINER_APPS_RUNTIME=${LS_AZURE_CONTAINER_APPS_RUNTIME:-0}
+      # RBAC desactivado por defecto en el emulador; ponlo a 1 para que haga cumplir roles (Key Vault, Service Bus)
+      - LS_AZURE_ENFORCE_RBAC=${LS_AZURE_ENFORCE_RBAC:-0}
+      # - DOCKER_HOST=tcp://dockerproxy:2375
+    networks:
+      mgmt:
+        # El provider azurerm usa metadata_host=localhost.localstack.cloud:4566 (guia oficial); este alias hace
+        # que ese nombre resuelva al contenedor desde la red mgmt. NO VERIFICADO (TLS/certificado).
+        aliases: [localhost.localstack.cloud]
+      cloudegress: {}
+    # ports: ["127.0.0.1:4566:4566"]  # el emulador Azure tambien usa 4566; no publiques ambos a la vez
+    # volumes: ["/var/run/docker.sock:/var/run/docker.sock"]  # necesario para AKS (k3d) y Container Apps con runtime
+    healthcheck:
+      # Endpoint de salud: NO VERIFICADO para LocalStack for Azure (se asume el mismo que AWS)
+      test: ["CMD-SHELL", "curl -fsS http://localhost:4566/_localstack/health >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 40s
+    mem_limit: 3g          # AKS/k3d y Container Apps con runtime necesitan mas (estimacion)
+    cpus: 2.0
+    security_opt: ["no-new-privileges:true"]
+
+volumes: {dbdata: {}, controldata: {}}
+networks:
+  edge: {}
+  app: {internal: true}     # sin salida a internet
+  cde: {internal: true}     # zona del titular: aislada
+  mgmt: {internal: true}    # reservada para panel/plano de control (fase 3)
+  tools: {}                 # punto de conexion para herramientas del usuario
+  ui: {}                    # NO interna: solo para publicar 127.0.0.1:8090 (panelproxy)
+  cloudegress: {}           # con salida a internet: SOLO los emuladores de nube (validacion de licencia)

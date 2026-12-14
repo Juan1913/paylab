@@ -1,0 +1,12 @@
+.git
+**/.env
+.env
+logs
+core
+docs
+nginx
+simulator
+scripts
+panel/node_modules
+panel/dist
+**/node_modules

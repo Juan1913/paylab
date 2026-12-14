@@ -1,0 +1,80 @@
+# Fragmento para fusionar en docker-compose.yml (NO se edita el compose desde aqui).
+#   docker compose --profile aws up -d localstack-aws
+#   docker compose --profile azure up -d localstack-azure
+# Una nube activa a la vez (memoria). El plano de control los arranca/para por contenedor.
+#
+# Requisitos (docs oficiales: https://docs.localstack.cloud/aws/getting-started/installation/ y
+# https://docs.localstack.cloud/azure/getting-started/):
+#  - LocalStack for AWS y for Azure exigen LOCALSTACK_AUTH_TOKEN (cuenta de LocalStack; el plan Hobby es
+#    no comercial; Base/Ultimate/Enterprise son comerciales: https://docs.localstack.cloud/aws/licensing/).
+#  - Exporta el token en tu shell o .env (NO se escribe aqui ni tiene valor por defecto):
+#        export LOCALSTACK_AUTH_TOKEN=...
+#  - Imagenes: AWS = localstack/localstack ; Azure = localstack/localstack-azure
+#    (localstack/localstack-azure-alpha esta obsoleta, retiro anunciado para fin de agosto de 2026).
+#  - Fija la version con LOCALSTACK_AWS_TAG / LOCALSTACK_AZURE_TAG (la doc recomienda no usar latest).
+#
+# Red: se necesita una red con salida a internet para la validacion de licencia y descargas
+# (por eso `cloudegress`); `mgmt` es internal:true y solo sirve para hablar con el plano de control.
+#
+# Docker socket: por defecto NO se monta (el diseno prohibe docker.sock completo). Sin socket, las llamadas
+# de plano de control (apply/destroy de la mayoria de recursos) funcionan, pero ECS/EKS/AKS/Container Apps
+# no pueden arrancar contenedores reales. Para ejecucion real, descomenta el volumen y/o apunta
+# DOCKER_HOST al proxy de socket con permisos minimos (dockerproxy), aceptando el riesgo.
+
+services:
+  localstack-aws:
+    image: localstack/localstack:${LOCALSTACK_AWS_TAG:-latest}
+    profiles: [aws]
+    restart: unless-stopped
+    environment:
+      - LOCALSTACK_AUTH_TOKEN          # pasa el valor del entorno; sin valor por defecto
+      - DEBUG=0
+      - PERSISTENCE=0
+      # - DOCKER_HOST=tcp://dockerproxy:2375
+    networks: [mgmt, cloudegress]
+    # ports: ["127.0.0.1:4566:4566"]  # solo si quieres usar awscli/herramientas desde el host
+    # volumes: ["/var/run/docker.sock:/var/run/docker.sock"]  # necesario para ECS/EKS reales
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:4566/_localstack/health >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 30s
+    mem_limit: 2g          # idle ~0.5-1 GB; RDS y servicios activos suben el consumo (estimacion, no medida)
+    cpus: 2.0
+    security_opt: ["no-new-privileges:true"]
+
+  localstack-azure:
+    image: localstack/localstack-azure:${LOCALSTACK_AZURE_TAG:-latest}
+    profiles: [azure]
+    restart: unless-stopped
+    environment:
+      - LOCALSTACK_AUTH_TOKEN
+      # Container Apps solo plano de control (sin lanzar contenedores): ahorra RAM y evita el docker.sock.
+      # Fuente: https://docs.localstack.cloud/azure/services/container-apps/ (LS_AZURE_CONTAINER_APPS_RUNTIME=0)
+      - LS_AZURE_CONTAINER_APPS_RUNTIME=${LS_AZURE_CONTAINER_APPS_RUNTIME:-0}
+      # RBAC desactivado por defecto en el emulador; ponlo a 1 para que haga cumplir roles (Key Vault, Service Bus)
+      - LS_AZURE_ENFORCE_RBAC=${LS_AZURE_ENFORCE_RBAC:-0}
+      # - DOCKER_HOST=tcp://dockerproxy:2375
+    networks:
+      mgmt:
+        # El provider azurerm usa metadata_host=localhost.localstack.cloud:4566 (guia oficial); este alias hace
+        # que ese nombre resuelva al contenedor desde la red mgmt. NO VERIFICADO (TLS/certificado).
+        aliases: [localhost.localstack.cloud]
+      cloudegress: {}
+    # ports: ["127.0.0.1:4566:4566"]  # el emulador Azure tambien usa 4566; no publiques ambos a la vez
+    # volumes: ["/var/run/docker.sock:/var/run/docker.sock"]  # necesario para AKS (k3d) y Container Apps con runtime
+    healthcheck:
+      # Endpoint de salud: NO VERIFICADO para LocalStack for Azure (se asume el mismo que AWS)
+      test: ["CMD-SHELL", "curl -fsS http://localhost:4566/_localstack/health >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 40s
+    mem_limit: 3g          # AKS/k3d y Container Apps con runtime necesitan mas (estimacion)
+    cpus: 2.0
+    security_opt: ["no-new-privileges:true"]
+
+# Redes a agregar al compose (mgmt ya existe como internal: true):
+networks:
+  cloudegress: {}          # con salida a internet: solo para el emulador (licencia/descargas)

@@ -1,0 +1,152 @@
+# Tarjetas/escenarios PUBLICADOS por el proveedor (ambiente de pruebas) para el perfil placetopay. Datos falsos.
+# Fuente: https://docs.placetopay.dev/en/gateway/testing-card/ (ficha placetopay.md, seccion 6). Todas son Luhn-validas.
+# result: approve|decline_05|insufficient_51|expired_54|issuer_91|three_ds_challenge|three_ds_fail  (codigo que debe producir el adquirente simulado)
+# El simulador hoy aprueba toda Luhn-valida no listada: hay que cargar los rechazos/desafios. Exp futuro y CVV de 3 digitos (salvo Amex).
+# Proveedor publica ademas: ningun escenario insufficient_51 ni expired_54 (no existen tarjetas publicadas para esos resultados).
+# NO emulado: tarjetas que tardan 180 s, AVS por ZIP, tarjetas con venc./CVV exigidos (4012888888881881, 376651001281274, 4556737586899855), proceso manual.
+profile: placetopay
+cards:
+  - id: placetopay-visa-approve
+    channel: hosted_card
+    pan: "4110760000000081"
+    exp: "12/30"
+    cvv: "123"
+    result: approve
+    provider_status: APPROVED     # estado final de la sesion en WebCheckout
+    note: "Visa aprueba"
+  - id: placetopay-visa-3dsy-approve
+    channel: hosted_card
+    pan: "4111111111111111"
+    exp: "12/30"
+    cvv: "123"
+    result: approve
+    provider_status: APPROVED     # estado final de la sesion en WebCheckout
+    note: "Visa aprueba 3DS-Y (sin friccion). En el lab el simulador ya aprueba por defecto"
+  - id: placetopay-visa-3dsc-approve
+    channel: hosted_card
+    pan: "4110760000000008"
+    exp: "12/30"
+    cvv: "123"
+    result: three_ds_challenge
+    provider_status: APPROVED     # estado final de la sesion en WebCheckout
+    note: "Visa aprueba con desafio 3DS-C; OTP del lab 123456 (el OTP oficial 123456/000000; desafio 3DS oficial 12345 no se emula)"
+  - id: placetopay-visa-pending-then-approved-3dsc
+    channel: hosted_card
+    pan: "4110760000000032"
+    exp: "12/30"
+    cvv: "123"
+    result: three_ds_challenge
+    provider_status: APPROVED     # estado final de la sesion en WebCheckout
+    note: "Oficial: pendiente -> aprobado (3DS-C). El lab no tiene estado intermedio de pago: se emula como desafio y aprobacion"
+  - id: placetopay-visa-pending-then-rejected-3dsa
+    channel: hosted_card
+    pan: "4110760000000040"
+    exp: "12/30"
+    cvv: "123"
+    result: three_ds_fail
+    provider_status: REJECTED     # estado final de la sesion en WebCheckout
+    note: "Oficial: pendiente -> rechazado (3DS-A). Emulado como desafio fallido"
+  - id: placetopay-visa-reject-1
+    channel: hosted_card
+    pan: "4110760000000016"
+    exp: "12/30"
+    cvv: "123"
+    result: decline_05
+    provider_status: REJECTED     # estado final de la sesion en WebCheckout
+    note: "Visa rechaza"
+  - id: placetopay-visa-reject-2
+    channel: hosted_card
+    pan: "4005580000000040"
+    exp: "12/30"
+    cvv: "123"
+    result: decline_05
+    provider_status: REJECTED     # estado final de la sesion en WebCheckout
+    note: "Visa rechaza"
+  - id: placetopay-visa-reject-3
+    channel: hosted_card
+    pan: "4716375184092180"
+    exp: "12/30"
+    cvv: "123"
+    result: decline_05
+    provider_status: REJECTED     # estado final de la sesion en WebCheckout
+    note: "Visa rechaza"
+  - id: placetopay-visa-reject-4
+    channel: hosted_card
+    pan: "4381080000000011"
+    exp: "12/30"
+    cvv: "123"
+    result: decline_05
+    provider_status: REJECTED     # estado final de la sesion en WebCheckout
+    note: "Visa rechaza"
+  - id: placetopay-visa-exception-3dsn
+    channel: hosted_card
+    pan: "4110760000000065"
+    exp: "12/30"
+    cvv: "123"
+    result: issuer_91
+    provider_status: REJECTED     # estado final de la sesion en WebCheckout
+    note: "Oficial: lanza excepcion (3DS-N). En el lab 91 deja la sesion reintentable (ver limites)"
+  - id: placetopay-visa-amount-under-200
+    channel: hosted_card
+    pan: "4110760000000057"
+    exp: "12/30"
+    cvv: "123"
+    result: approve
+    provider_status: APPROVED     # estado final de la sesion en WebCheckout
+    note: "Oficial: aprueba si monto < 200 USD, si no rechaza. El simulador no condiciona por monto: aprobar siempre"
+  - id: placetopay-mc-approve
+    channel: hosted_card
+    pan: "5367680000000005"
+    exp: "12/30"
+    cvv: "123"
+    result: approve
+    provider_status: APPROVED     # estado final de la sesion en WebCheckout
+    note: "Mastercard aprueba"
+  - id: placetopay-mc-3dsy-approve
+    channel: hosted_card
+    pan: "5180300000000005"
+    exp: "12/30"
+    cvv: "123"
+    result: approve
+    provider_status: APPROVED     # estado final de la sesion en WebCheckout
+    note: "Mastercard aprueba 3DS-Y"
+  - id: placetopay-mc-3dsc-approve
+    channel: hosted_card
+    pan: "5292594382060745"
+    exp: "12/30"
+    cvv: "123"
+    result: three_ds_challenge
+    provider_status: APPROVED     # estado final de la sesion en WebCheckout
+    note: "Mastercard aprueba 3DS-C"
+  - id: placetopay-mc-reject
+    channel: hosted_card
+    pan: "5367680000000013"
+    exp: "12/30"
+    cvv: "123"
+    result: decline_05
+    provider_status: REJECTED     # estado final de la sesion en WebCheckout
+    note: "Mastercard rechaza"
+  - id: placetopay-mc-reject-3dsn
+    channel: hosted_card
+    pan: "5180300000000039"
+    exp: "12/30"
+    cvv: "123"
+    result: three_ds_fail
+    provider_status: REJECTED     # estado final de la sesion en WebCheckout
+    note: "Mastercard rechaza 3DS-N"
+  - id: placetopay-mc-pending-then-approved-3dsc
+    channel: hosted_card
+    pan: "5180300000000047"
+    exp: "12/30"
+    cvv: "123"
+    result: three_ds_challenge
+    provider_status: APPROVED     # estado final de la sesion en WebCheckout
+    note: "Oficial: pendiente -> aprobado (3DS-C)"
+  - id: placetopay-mc-pending-then-rejected-3dsa
+    channel: hosted_card
+    pan: "5180300000000054"
+    exp: "12/30"
+    cvv: "123"
+    result: three_ds_fail
+    provider_status: REJECTED     # estado final de la sesion en WebCheckout
+    note: "Oficial: pendiente -> rechazado (3DS-A)"

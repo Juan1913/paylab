@@ -1,0 +1,47 @@
+# Tarjetas y escenarios de prueba del perfil paypal para el simulador del adquirente (datos 100% falsos).
+# Resultado esperado: approve | decline_05 | insufficient_51 | expired_54 | issuer_91 | three_ds_challenge | three_ds_fail
+#
+# Fuente de las tarjetas PUBLICADAS por PayPal (sandbox): https://developer.paypal.com/api/rest/sandbox/card-testing
+#   La pagina lista estos numeros y la regla de entrada (fecha futura, CVV de 3 digitos, 4 para Amex) y NO asigna a ningun numero un
+#   resultado de rechazo ni de 3DS. Los rechazos de PayPal se provocan escribiendo un disparador en el campo "Nombre en la tarjeta"
+#   (sensible a mayusculas). El adquirente simulado del lab decide por PAN/BIN, no por nombre, asi que cada disparador oficial se
+#   mapea a un PAN de laboratorio equivalente (source: lab_equivalent). Todos los PAN publicados por PayPal pasan Luhn.
+version: 1
+profile: paypal
+sources:
+  - https://developer.paypal.com/api/rest/sandbox/card-testing
+cards:
+  # --- Publicadas por PayPal (todas aprueban en el simulador si son Luhn-validas; ver luhn_valid) ---
+  - {id: pp_visa_4012888888881881, source: paypal_published, brand: visa, pan: "4012888888881881", exp: "12/30", cvv: "123", name: "Comprador Lab", expected_result: approve, note: "PayPal sugiere este numero para simular errores (con disparador en el nombre)"}
+  - {id: pp_visa_4005519200000004, source: paypal_published, brand: visa, pan: "4005519200000004", exp: "12/30", cvv: "123", name: "Comprador Lab", expected_result: approve}
+  - {id: pp_visa_4012000033330026, source: paypal_published, brand: visa, pan: "4012000033330026", exp: "12/30", cvv: "123", name: "Comprador Lab", expected_result: approve}
+  - {id: pp_visa_4012000077777777, source: paypal_published, brand: visa, pan: "4012000077777777", exp: "12/30", cvv: "123", name: "Comprador Lab", expected_result: approve}
+  - {id: pp_visa_4217651111111119, source: paypal_published, brand: visa, pan: "4217651111111119", exp: "12/30", cvv: "123", name: "Comprador Lab", expected_result: approve}
+  - {id: pp_visa_4500600000000061, source: paypal_published, brand: visa, pan: "4500600000000061", exp: "12/30", cvv: "123", name: "Comprador Lab", expected_result: approve}
+  - {id: pp_visa_4772129056533503, source: paypal_published, brand: visa, pan: "4772129056533503", exp: "12/30", cvv: "123", name: "Comprador Lab", expected_result: approve}
+  - {id: pp_visa_4915805038587737, source: paypal_published, brand: visa, pan: "4915805038587737", exp: "12/30", cvv: "123", name: "Comprador Lab", expected_result: approve}
+  - {id: pp_mc_2223000048400011, source: paypal_published, brand: mastercard, pan: "2223000048400011", exp: "12/30", cvv: "123", name: "Comprador Lab", expected_result: approve}
+  - {id: pp_amex_371449635398431, source: paypal_published, brand: amex, pan: "371449635398431", exp: "12/30", cvv: "1234", name: "Comprador Lab", expected_result: approve}
+  - {id: pp_amex_376680816376961, source: paypal_published, brand: amex, pan: "376680816376961", exp: "12/30", cvv: "1234", name: "Comprador Lab", expected_result: approve}
+  - {id: pp_diners_36461510000039, source: paypal_published, brand: diners, pan: "36461510000039", exp: "12/30", cvv: "123", name: "Comprador Lab", expected_result: approve}
+  - {id: pp_diners_36461510000013, source: paypal_published, brand: diners, pan: "36461510000013", exp: "12/30", cvv: "123", name: "Comprador Lab", expected_result: approve}
+  - {id: pp_maestro_6304000000000000, source: paypal_published, brand: maestro, pan: "6304000000000000", exp: "12/30", cvv: "123", name: "Comprador Lab", expected_result: approve}
+  - {id: pp_maestro_5063516945005047, source: paypal_published, brand: maestro, pan: "5063516945005047", exp: "12/30", cvv: "123", name: "Comprador Lab", expected_result: approve}
+  - {id: pp_jcb_3636500000000260, source: paypal_published, brand: jcb, pan: "3636500000000260", exp: "12/30", cvv: "123", name: "Comprador Lab", expected_result: approve}
+  - {id: pp_jcb_3636500000000989, source: paypal_published, brand: jcb, pan: "3636500000000989", exp: "12/30", cvv: "123", name: "Comprador Lab", expected_result: approve}
+  - {id: pp_cup_6200680000000004, source: paypal_published, brand: cup, pan: "6200680000000004", exp: "12/30", cvv: "123", name: "Comprador Lab", expected_result: approve}
+  - {id: pp_cup_6200680000000038, source: paypal_published, brand: cup, pan: "6200680000000038", exp: "12/30", cvv: "123", name: "Comprador Lab", expected_result: approve}
+  # --- Escenarios de rechazo de PayPal (disparador en el nombre del titular), con PAN de laboratorio equivalente ---
+  - {id: pp_trigger_refused, source: lab_equivalent, paypal_trigger: "CCREJECT-REFUSED", paypal_code: "0500", brand: visa, pan: "4000000000000002", exp: "12/30", cvv: "123", name: "CCREJECT-REFUSED", expected_result: decline_05, note: "tarjeta rechazada"}
+  - {id: pp_trigger_bank_error, source: lab_equivalent, paypal_trigger: "CCREJECT-BANK_ERROR", paypal_code: "5100", brand: visa, pan: "4000000000000002", exp: "12/30", cvv: "123", name: "CCREJECT-BANK_ERROR", expected_result: decline_05, note: "tarjeta declinada por el banco"}
+  - {id: pp_trigger_sf, source: lab_equivalent, paypal_trigger: "CCREJECT-SF", paypal_code: "9500", brand: visa, pan: "4000000000000002", exp: "12/30", cvv: "123", name: "CCREJECT-SF", expected_result: decline_05, note: "tarjeta fraudulenta"}
+  - {id: pp_trigger_ls, source: lab_equivalent, paypal_trigger: "CCREJECT-LS", paypal_code: "9520", brand: visa, pan: "4000000000000002", exp: "12/30", cvv: "123", name: "CCREJECT-LS", expected_result: decline_05, note: "tarjeta perdida o robada"}
+  - {id: pp_trigger_ia, source: lab_equivalent, paypal_trigger: "CCREJECT-IA", paypal_code: "1330", brand: visa, pan: "4000000000000002", exp: "12/30", cvv: "123", name: "CCREJECT-IA", expected_result: decline_05, note: "tarjeta no valida"}
+  - {id: pp_trigger_cvv_f, source: lab_equivalent, paypal_trigger: "CCREJECT-CVV_F", paypal_code: "00N7", brand: visa, pan: "4000000000000002", exp: "12/30", cvv: "123", name: "CCREJECT-CVV_F", expected_result: decline_05, note: "fallo de CVC"}
+  - {id: pp_trigger_insufficient_funds, source: lab_equivalent, paypal_trigger: "CCREJECT-IF", paypal_code: "5120", brand: visa, pan: "4000000000009995", exp: "12/30", cvv: "123", name: "CCREJECT-IF", expected_result: insufficient_51, note: "fondos insuficientes"}
+  - {id: pp_trigger_expired, source: lab_equivalent, paypal_trigger: "CCREJECT-EC", paypal_code: "5400", brand: visa, pan: "4000000000000069", exp: "12/30", cvv: "123", name: "CCREJECT-EC", expected_result: expired_54, note: "tarjeta vencida (el simulador decide por PAN)"}
+  - {id: pp_trigger_luhn, source: lab_equivalent, paypal_trigger: "CCREJECT-IRC", paypal_code: "5180", brand: visa, pan: "4242424242424241", exp: "12/30", cvv: "123", name: "CCREJECT-IRC", expected_result: decline_05, note: "falla Luhn: la pagina alojada del nucleo lo rechaza antes de autorizar (formulario con error)"}
+  # --- Escenarios que PayPal no publica con tarjeta; se usan los del simulador generico ---
+  - {id: lab_issuer_unavailable, source: lab_equivalent, brand: visa, pan: "4000000000000119", exp: "12/30", cvv: "123", name: "Comprador Lab", expected_result: issuer_91, note: "emisor no disponible: el nucleo deja la sesion abierta para reintentar"}
+  - {id: lab_three_ds_challenge, source: lab_equivalent, brand: visa, pan: "4000002500003155", exp: "12/30", cvv: "123", name: "Comprador Lab", expected_result: three_ds_challenge, otp: "123456", note: "PayPal no publica tarjetas 3DS; en el lab el desafio deja la orden en PAYER_ACTION_REQUIRED hasta completar el OTP"}
+  - {id: lab_three_ds_fail, source: lab_equivalent, brand: visa, pan: "4000002500003155", exp: "12/30", cvv: "123", name: "Comprador Lab", expected_result: three_ds_fail, otp: "000000", note: "OTP incorrecto 3 veces: sesion DECLINED, orden VOIDED"}

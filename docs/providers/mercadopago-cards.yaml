@@ -1,0 +1,35 @@
+# Tarjetas y escenarios de prueba PUBLICADOS por Mercado Pago (Colombia) para el perfil `mercadopago`.
+# Fuente: https://www.mercadopago.com.co/developers/es/docs/checkout-pro-preferences/integration-test/test-purchases
+# En Mercado Pago el resultado lo fuerza el NOMBRE DEL TITULAR (no el numero). En PayLab el adquirente simulado decide solo por
+# PAN y el nucleo no le pasa el nombre; por eso cada escenario lleva `lab_pan`: la tarjeta del simulador que reproduce el resultado
+# en el laboratorio. Salidas validas de `outcome`: approve|decline_05|insufficient_51|expired_54|issuer_91|three_ds_challenge|three_ds_fail
+# `lab_status`/`lab_status_detail` es lo que devuelve GET /mercadopago/v1/payments/{id} en el laboratorio (el mapeo oficial por titular
+# no esta publicado: ver "Cierre de puntos abiertos").
+published_cards:            # CVV 123, vencimiento 11/30; resultado segun el titular
+  - {brand: mastercard, type: credit, pan: "5254133674403564", cvv: "123", exp: "11/30"}
+  - {brand: visa,       type: credit, pan: "4013540682746260", cvv: "123", exp: "11/30"}
+  - {brand: visa,       type: debit,  pan: "4912684063091904", cvv: "123", exp: "11/30"}
+default_identification: {type: CC, number: "123456789"}   # doc publicado para APRO y OTHE; otros tipos/numeros: NO VERIFICADO
+
+scenarios:
+  # published=true: el titular aparece en la pagina oficial. outcome/lab_pan: lo que reproduce el laboratorio.
+  - {holder: APRO, published: true,  mp_meaning: "pago aprobado",                 outcome: approve,            lab_pan: "4242424242424242", lab_status: approved,   lab_status_detail: accredited}
+  - {holder: OTHE, published: true,  mp_meaning: "rechazo por error general",     outcome: decline_05,         lab_pan: "4000000000000002", lab_status: rejected,   lab_status_detail: cc_rejected_other_reason}
+  - {holder: CONT, published: true,  mp_meaning: "pago pendiente",                outcome: issuer_91,          lab_pan: "4000000000000119", lab_status: in_process, lab_status_detail: pending_contingency, lab_note: "emisor no disponible: el pago queda en proceso y la sesion sigue abierta (se puede cancelar con PUT o expira)"}
+  - {holder: CALL, published: true,  mp_meaning: "rechazo, validar para autorizar", outcome: decline_05,       lab_pan: "4000000000000002", lab_status: rejected,   lab_status_detail: cc_rejected_other_reason, lab_note: "el simulador no distingue call_for_authorize; real: cc_rejected_call_for_authorize"}
+  - {holder: FUND, published: true,  mp_meaning: "rechazo, importe insuficiente", outcome: insufficient_51,    lab_pan: "4000000000009995", lab_status: rejected,   lab_status_detail: cc_rejected_insufficient_amount}
+  - {holder: SECU, published: true,  mp_meaning: "rechazo, CVV invalido",         outcome: decline_05,         lab_pan: "4000000000000002", lab_status: rejected,   lab_status_detail: cc_rejected_other_reason, lab_note: "real: cc_rejected_bad_filled_security_code (el simulador no valida CVV)"}
+  - {holder: EXPI, published: true,  mp_meaning: "rechazo, fecha de vencimiento", outcome: expired_54,        lab_pan: "4000000000000069", lab_status: rejected,   lab_status_detail: cc_rejected_bad_filled_date}
+  - {holder: FORM, published: true,  mp_meaning: "rechazo, error de formulario",  outcome: decline_05,         lab_pan: "4000000000000002", lab_status: rejected,   lab_status_detail: cc_rejected_other_reason, lab_note: "real: cc_rejected_bad_filled_other"}
+  - {holder: CARD, published: true,  mp_meaning: "falta card_number",             outcome: decline_05,         lab_pan: "4000000000000002", lab_status: rejected,   lab_status_detail: cc_rejected_other_reason, lab_note: "en el lab un PAN vacio/invalido se rechaza antes (400 en card_tokens)"}
+  - {holder: INST, published: true,  mp_meaning: "cuotas invalidas",              outcome: decline_05,         lab_pan: "4000000000000002", lab_status: rejected,   lab_status_detail: cc_rejected_other_reason, lab_note: "real: cc_rejected_invalid_installments; el lab valida installments 1..24 en la API (400)"}
+  - {holder: DUPL, published: true,  mp_meaning: "pago duplicado",                outcome: decline_05,         lab_pan: "4000000000000002", lab_status: rejected,   lab_status_detail: cc_rejected_other_reason, lab_note: "real: cc_rejected_duplicated_payment"}
+  - {holder: LOCK, published: true,  mp_meaning: "tarjeta deshabilitada",         outcome: decline_05,         lab_pan: "4000000000000002", lab_status: rejected,   lab_status_detail: cc_rejected_other_reason, lab_note: "real: cc_rejected_card_disabled"}
+  - {holder: CTNA, published: true,  mp_meaning: "tipo de tarjeta no permitido",  outcome: decline_05,         lab_pan: "4000000000000002", lab_status: rejected,   lab_status_detail: cc_rejected_other_reason}
+  - {holder: ATTE, published: true,  mp_meaning: "intentos de PIN excedidos",     outcome: decline_05,         lab_pan: "4000000000000002", lab_status: rejected,   lab_status_detail: cc_rejected_other_reason, lab_note: "real: cc_rejected_max_attempts"}
+  - {holder: BLAC, published: true,  mp_meaning: "lista negra",                   outcome: decline_05,         lab_pan: "4000000000000002", lab_status: rejected,   lab_status_detail: cc_rejected_other_reason, lab_note: "real: cc_rejected_blacklist"}
+  - {holder: UNSU, published: true,  mp_meaning: "no soportado",                  outcome: decline_05,         lab_pan: "4000000000000002", lab_status: rejected,   lab_status_detail: cc_rejected_other_reason}
+  - {holder: TEST, published: true,  mp_meaning: "aplica regla de montos (rangos NO VERIFICADO)", outcome: approve, lab_pan: "4242424242424242", lab_status: approved, lab_status_detail: accredited, lab_note: "rangos no publicados: en el lab aprueba"}
+  # Escenarios propios del laboratorio (NO publicados por MP; cubren caminos del nucleo):
+  - {holder: APRO, published: false, mp_meaning: "3DS con desafio, OTP 123456 correcto", outcome: three_ds_challenge, lab_pan: "4000002500003155", lab_status: pending, lab_status_detail: pending_challenge, lab_note: "tras el OTP queda approved/accredited"}
+  - {holder: APRO, published: false, mp_meaning: "3DS con OTP incorrecto 3 veces",       outcome: three_ds_fail,      lab_pan: "4000002500003155", lab_status: rejected, lab_status_detail: cc_rejected_other_reason}

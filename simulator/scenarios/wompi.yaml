@@ -1,0 +1,20 @@
+# Wompi Colombia (perfil wompi): trafico con la forma real de su API (merchants/info -> acceptance tokens ->
+# POST /transactions firmado -> pagina alojada -> GET /transactions/{id} -> evento transaction.updated).
+# Moneda COP; el monto va en centavos (amount_in_cents): 1.000.000..20.000.000 = COP 10.000..200.000.
+# Nota: la tarjeta declinada publicada por Wompi (4111...) hoy la aprueba el adquirente simulado; se usan las del laboratorio.
+name: wompi
+profile: wompi
+merchant: "1"
+rate_per_min: 300
+duration_seconds: 60
+arrival: constant
+currency: COP
+amount: {min: 1000000, max: 20000000}
+three_ds_otp: "123456"
+webhook_wait_seconds: 30
+cards:
+  - {pan: "4242424242424242", weight: 70, expect: APPROVED}
+  - {pan: "4000000000000002", weight: 10, expect: DECLINED}
+  - {pan: "4000000000009995", weight: 5, expect: DECLINED}
+  - {pan: "4000000000000069", weight: 5, expect: DECLINED}
+  - {pan: "4000002500003155", weight: 10, three_ds: true, expect: APPROVED}

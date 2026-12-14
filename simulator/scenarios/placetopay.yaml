@@ -1,0 +1,29 @@
+# PlacetoPay WebCheckout: createRequest -> pagina alojada -> getRequestInformation + notificacion firmada.
+# Tarjetas publicadas por el proveedor (docs/providers/placetopay-cards.yaml). Importes en COP (unidades menores;
+# el driver envia el total en unidades mayores como WebCheckout).
+name: placetopay
+profile: placetopay
+merchant: "1"
+rate_per_min: 300
+duration_seconds: 20
+arrival: constant
+currency: COP
+amount: {min: 2000000, max: 25000000}   # 20.000 a 250.000 COP
+three_ds_otp: "123456"
+webhook_wait_seconds: 20
+# NOTA: hoy el adquirente simulado aprueba toda tarjeta Luhn-valida que no conozca; las tarjetas de rechazo y 3DS
+# PUBLICADAS por PlacetoPay (docs/providers/placetopay-cards.yaml) aun no estan cargadas en simulator/internal/acquirer.
+# Mientras tanto, rechazos y 3DS se generan con las tarjetas del laboratorio; las de PlacetoPay aprobadoras si se usan.
+# Cuando el adquirente las cargue, sustituir las 3 ultimas lineas por las comentadas.
+cards:
+  - {pan: "4110760000000081", weight: 30, expect: APPROVED}
+  - {pan: "5367680000000005", weight: 20, expect: APPROVED}
+  - {pan: "4111111111111111", weight: 15, expect: APPROVED}
+  - {pan: "5180300000000005", weight: 10, expect: APPROVED}
+  - {pan: "4000000000000002", weight: 10, expect: DECLINED}      # lab: rechazo 05
+  - {pan: "4000002500003155", weight: 15, three_ds: true, expect: APPROVED}   # lab: desafio 3DS
+  # Oficiales PlacetoPay (requieren acquirer con placetopay-cards.yaml):
+  # - {pan: "4110760000000016", weight: 10, expect: DECLINED}                 # Visa rechaza
+  # - {pan: "5367680000000013", weight: 5, expect: DECLINED}                  # MC rechaza
+  # - {pan: "4110760000000008", weight: 10, three_ds: true, expect: APPROVED} # Visa 3DS-C aprueba
+  # - {pan: "4110760000000040", weight: 5, three_ds: true, expect: DECLINED}  # Visa 3DS-A rechaza
