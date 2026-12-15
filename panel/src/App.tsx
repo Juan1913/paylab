@@ -4,30 +4,37 @@ import { ClientContext } from './api/context';
 import { clearToken, consumeHashToken, getToken, isMockMode, setToken } from './lib/session';
 import LoginPage from './pages/LoginPage';
 
+const GatewaysPage = lazy(() => import('./pages/GatewaysPage'));
+const GatewayPage = lazy(() => import('./pages/GatewayPage'));
+const ExecutionPage = lazy(() => import('./pages/ExecutionPage'));
 const PlatformPage = lazy(() => import('./pages/PlatformPage'));
-const PaymentsPage = lazy(() => import('./pages/PaymentsPage'));
-const AccessPage = lazy(() => import('./pages/AccessPage'));
 
-const ROUTES = [
+// Menú principal. La pasarela abierta cuenta como «Pasarelas».
+const NAV = [
+  { id: 'gateways', label: 'Pasarelas' },
+  { id: 'execution', label: 'Ejecución' },
   { id: 'platform', label: 'Servicios' },
-  { id: 'payments', label: 'Probar pagos' },
-  { id: 'access', label: 'Comercios' },
 ] as const;
 
 const ICONS: Record<string, string> = {
+  gateways: 'M4 4h7v7H4V4zm9 0h7v7h-7V4zM4 13h7v7H4v-7zm9 0h7v7h-7v-7z',
+  execution: 'M3 3h2v18H3V3zm4 12h3v6H7v-6zm5-6h3v12h-3V9zm5-4h3v16h-3V5z',
   platform: 'M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z',
-  payments: 'M3 6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2H3V6zm0 4h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-8zm3 4v2h5v-2H6z',
-  access: 'M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 1 1 6 0v3H9z',
-  audit: 'M12 2 4 5v6c0 5 3.4 9.7 8 11 4.6-1.3 8-6 8-11V5l-8-3zm-1 14-4-4 1.4-1.4L11 13.2l5.6-5.6L18 9l-7 7z',
 };
 function NavIcon({ id }: { id: string }) {
   return <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={ICONS[id] ?? ''} /></svg>;
 }
-type RouteId = (typeof ROUTES)[number]['id'];
 
-function readRoute(): RouteId {
+type Route = { view: 'gateways' } | { view: 'gateway'; name: string } | { view: 'execution' } | { view: 'platform' };
+
+function readRoute(): Route {
   const h = window.location.hash.replace(/^#\/?/, '');
-  return ROUTES.find((r) => r.id === h)?.id ?? 'platform';
+  const gw = /^gateway\/([A-Za-z0-9_-]{1,64})$/.exec(h);
+  const name = gw?.[1];
+  if (name) return { view: 'gateway', name };
+  if (h === 'execution') return { view: 'execution' };
+  if (h === 'platform') return { view: 'platform' };
+  return { view: 'gateways' };
 }
 
 export default function App({ fetchImpl }: { fetchImpl?: typeof fetch }) {
@@ -48,7 +55,7 @@ export default function App({ fetchImpl }: { fetchImpl?: typeof fetch }) {
     return () => { alive = false; };
   }, [probing, fetchImpl]);
   const [expired, setExpired] = useState(false);
-  const [route, setRoute] = useState<RouteId>(readRoute);
+  const [route, setRoute] = useState<Route>(readRoute);
 
   useEffect(() => {
     const on = () => setRoute(readRoute());
@@ -93,11 +100,14 @@ export default function App({ fetchImpl }: { fetchImpl?: typeof fetch }) {
           <div className="brand"><svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.7 8 11 4.6-1.3 8-6 8-11V5l-8-3zm0 4.2 4.5 1.7v3.6c0 3-1.8 5.9-4.5 7.1-2.7-1.2-4.5-4.1-4.5-7.1V7.9L12 6.2z" /></svg><span>PayLab<small>Laboratorio de pagos</small></span></div>
           <nav aria-label="Principal">
             <ul>
-              {ROUTES.map((r) => (
-                <li key={r.id}>
-                  <a href={`#/${r.id}`} aria-current={route === r.id ? 'page' : undefined}><NavIcon id={r.id} />{r.label}</a>
-                </li>
-              ))}
+              {NAV.map((r) => {
+                const active = route.view === r.id || (route.view === 'gateway' && r.id === 'gateways');
+                return (
+                  <li key={r.id}>
+                    <a href={`#/${r.id}`} aria-current={active ? 'page' : undefined}><NavIcon id={r.id} />{r.label}</a>
+                  </li>
+                );
+              })}
             </ul>
           </nav>
           <div className="side-foot">
@@ -107,9 +117,10 @@ export default function App({ fetchImpl }: { fetchImpl?: typeof fetch }) {
         </aside>
         <main id="main" className="main" tabIndex={-1}>
           <Suspense fallback={<p className="muted" role="status">Cargando...</p>}>
-            {route === 'platform' && <PlatformPage />}
-            {route === 'payments' && <PaymentsPage />}
-            {route === 'access' && <AccessPage />}
+            {route.view === 'gateways' && <GatewaysPage />}
+            {route.view === 'gateway' && <GatewayPage key={route.name} name={route.name} />}
+            {route.view === 'execution' && <ExecutionPage />}
+            {route.view === 'platform' && <PlatformPage />}
           </Suspense>
         </main>
       </div>

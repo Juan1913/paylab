@@ -157,3 +157,23 @@ legend { color: var(--muted); padding: 0 .4rem; font-size: .8rem; letter-spacing
 .advanced .card { box-shadow: none; }
 .section-title { font-size: 1rem; color: var(--muted); letter-spacing: .06em; text-transform: uppercase; margin: .5rem 0 0; }
 .inline { display: inline-flex; gap: .4rem; align-items: center; }
+
+/* ---- Pasarelas: catálogo, pantalla de pasarela y ejecución en vivo ---- */
+.gw-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: .9rem; }
+.gw { border: 1px solid var(--border); border-radius: 12px; background: var(--panel); box-shadow: var(--shadow); padding: 1rem; display: grid; gap: .6rem; align-content: start; border-top: 3px solid var(--accent); }
+.gw.is-off { border-top-color: var(--border); opacity: .7; }
+.gw-top { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
+.gw-name { font-weight: 800; font-size: 1.05rem; }
+.gw p { margin: 0; }
+.gw-foot { display: flex; justify-content: space-between; align-items: center; gap: .5rem; margin-top: .3rem; }
+.back { color: var(--muted); text-decoration: none; font-size: .9rem; }
+.back:hover { color: var(--text); }
+.counts { display: flex; flex-wrap: wrap; gap: .5rem; }
+.count { display: grid; gap: 0; text-align: left; border: 1px solid var(--border); background: var(--panel-2); color: var(--text); border-radius: 10px; padding: .45rem .7rem; cursor: pointer; min-width: 110px; }
+.count strong { font-size: 1.3rem; line-height: 1.1; }
+.count span { color: var(--muted); font-size: .8rem; }
+.count.is-on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.live { display: inline-flex; align-items: center; gap: .4rem; }
+.live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+
+[hidden] { display: none !important; }

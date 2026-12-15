@@ -96,6 +96,7 @@ func Load(get func(string) string) (*Config, error) {
 		DockerHost:    env(get, "DOCKER_HOST", "tcp://dockerproxy:2375"),
 		Project:       env(get, "COMPOSE_PROJECT", "paylab"),
 		ScenariosDir:  env(get, "SCENARIOS_DIR", "/scenarios"),
+		ScenarioTO:    envD(get, "SCENARIO_TIMEOUT", 75*time.Minute),
 		DataDir:       env(get, "DATA_DIR", "/data"),
 		PanelDir:      env(get, "PANEL_DIR", "/panel"),
 		RatePerSec:    envF(get, "RATE_PER_SEC", 20),

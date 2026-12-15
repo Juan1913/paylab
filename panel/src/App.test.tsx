@@ -17,7 +17,7 @@ describe('entrada automatica por fragmento', () => {
     window.history.replaceState(null, '', '/#token=lab_abcdefghijklmnop1234');
     const fetchImpl = (async () => res(200, platform)) as unknown as typeof fetch;
     render(<App fetchImpl={fetchImpl} />);
-    expect(await screen.findByRole('heading', { name: 'Servicios' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Pasarelas' })).toBeInTheDocument();
     expect(sessionStorage.getItem(TOKEN_KEY)).toBe('lab_abcdefghijklmnop1234');
     expect(window.location.hash).toBe('');
   });
@@ -37,7 +37,7 @@ describe('modo abierto (el proxy del panel inyecta el token)', () => {
     window.history.replaceState(null, '', '/');
     const platform = { stack: { services: [] }, profiles: [] };
     render(<App fetchImpl={(async () => res(200, platform)) as unknown as typeof fetch} />);
-    expect(await screen.findByRole('heading', { name: 'Servicios' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Pasarelas' })).toBeInTheDocument();
     expect(screen.queryByLabelText(/Token de control/)).toBeNull();
   });
 });
@@ -50,7 +50,7 @@ describe('login y 401', () => {
     await u.type(await screen.findByLabelText(/Token de control/), 'secreto');
     await u.click(screen.getByRole('button', { name: 'Entrar' }));
     await waitFor(() => expect(sessionStorage.getItem(TOKEN_KEY)).toBe('secreto'));
-    expect(await screen.findByRole('heading', { name: 'Servicios' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Pasarelas' })).toBeInTheDocument();
   });
 
   it('token incorrecto muestra error y no lo guarda', async () => {

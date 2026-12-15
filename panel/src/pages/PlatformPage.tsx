@@ -1,13 +1,12 @@
 import { useState } from 'react';
 import { ApiError } from '../api/client';
 import { useClient } from '../api/context';
-import type { ProfileStatus, ServiceAction, ServiceInfo } from '../api/types';
+import type { ServiceAction, ServiceInfo } from '../api/types';
 import { errMsg, useAsync } from '../lib/hooks';
 import { formatMem, formatUptime } from '../lib/format';
-import { Alert, Badge, Card, ConfirmDialog, Loading, LogView, type Tone } from '../components/ui';
+import { Alert, Badge, Card, ConfirmDialog, CopyButton, Loading, LogView, type Tone } from '../components/ui';
 
 const ACTION_LABEL: Record<ServiceAction, string> = { start: 'Iniciar', stop: 'Detener', restart: 'Reiniciar' };
-const PROFILE_TONE: Record<ProfileStatus, Tone> = { ready: 'ok', experimental: 'warn', planned: 'muted' };
 
 function svcTone(s: ServiceInfo): Tone {
   if (s.state === 'running') return s.health === 'unhealthy' ? 'bad' : 'ok';
@@ -193,19 +192,28 @@ function Services() {
   );
 }
 
-function Profiles() {
+/** Para herramientas externas (SIEM, logs): rutas y eventos del laboratorio. */
+function Logs() {
   const client = useClient();
-  const platform = useAsync(() => client.platform(), [client]);
+  const access = useAsync(() => client.access(), [client]);
+  const a = access.data;
   return (
-    <Card title="Perfiles de proveedor">
-      <Loading error={platform.error} loading={platform.loading} />
-      <ul className="chips">
-        {(platform.data?.profiles ?? []).map((p) => (
-          <li key={p.name}>{p.name} <Badge tone={PROFILE_TONE[p.status]}>{p.status}</Badge></li>
-        ))}
-      </ul>
-      <p className="muted">experimental: puntos abiertos por cerrar con fuente primaria; planned: aun sin implementar.</p>
-    </Card>
+    <details className="advanced">
+      <summary>Logs y eventos para herramientas externas</summary>
+      <Loading error={access.error} loading={access.loading && !a} onRetry={access.reload} />
+      {a && (
+        <div className="stack">
+          <Card title="Rutas de logs">
+            <ul className="plain">
+              {a.log_files.map((f) => <li key={f}><code>{f}</code> <CopyButton value={f} label={`Copiar ruta ${f}`} /></li>)}
+            </ul>
+          </Card>
+          <Card title="Eventos registrados">
+            <ul className="chips">{a.events.map((e) => <li key={e}><code>{e}</code></li>)}</ul>
+          </Card>
+        </div>
+      )}
+    </details>
   );
 }
 
@@ -219,7 +227,7 @@ export default function PlatformPage() {
         </div>
       </div>
       <Services />
-      <Profiles />
+      <Logs />
     </div>
   );
 }
