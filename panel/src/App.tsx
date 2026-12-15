@@ -15,6 +15,16 @@ const ROUTES = [
   { id: 'access', label: 'Accesos' },
   { id: 'audit', label: 'Auditoria' },
 ] as const;
+
+const ICONS: Record<string, string> = {
+  platform: 'M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z',
+  payments: 'M3 6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2H3V6zm0 4h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-8zm3 4v2h5v-2H6z',
+  access: 'M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 1 1 6 0v3H9z',
+  audit: 'M12 2 4 5v6c0 5 3.4 9.7 8 11 4.6-1.3 8-6 8-11V5l-8-3zm-1 14-4-4 1.4-1.4L11 13.2l5.6-5.6L18 9l-7 7z',
+};
+function NavIcon({ id }: { id: string }) {
+  return <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={ICONS[id] ?? ''} /></svg>;
+}
 type RouteId = (typeof ROUTES)[number]['id'];
 
 function readRoute(): RouteId {
@@ -82,19 +92,19 @@ export default function App({ fetchImpl }: { fetchImpl?: typeof fetch }) {
       <a className="skip" href="#main">Saltar al contenido</a>
       <div className="shell">
         <aside className="side">
-          <div className="brand">PayLab</div>
+          <div className="brand"><svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.7 8 11 4.6-1.3 8-6 8-11V5l-8-3zm0 4.2 4.5 1.7v3.6c0 3-1.8 5.9-4.5 7.1-2.7-1.2-4.5-4.1-4.5-7.1V7.9L12 6.2z" /></svg><span>PayLab<small>Laboratorio de pagos</small></span></div>
           <nav aria-label="Principal">
             <ul>
               {ROUTES.map((r) => (
                 <li key={r.id}>
-                  <a href={`#/${r.id}`} aria-current={route === r.id ? 'page' : undefined}>{r.label}</a>
+                  <a href={`#/${r.id}`} aria-current={route === r.id ? 'page' : undefined}><NavIcon id={r.id} />{r.label}</a>
                 </li>
               ))}
             </ul>
           </nav>
           <div className="side-foot">
             {mock && <span className="badge badge-warn">Datos de demostracion</span>}
-            {!mock && <button type="button" className="btn btn-sm" onClick={logout}>Cerrar sesion</button>}
+            {!mock && getToken() !== null && <button type="button" className="btn btn-sm" onClick={logout}>Cerrar sesion</button>}
           </div>
         </aside>
         <main id="main" className="main" tabIndex={-1}>
