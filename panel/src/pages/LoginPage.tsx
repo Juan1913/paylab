@@ -24,6 +24,7 @@ export default function LoginPage({ onLogin, expired }: { onLogin: (token: strin
           <input id={id} type="password" autoComplete="off" value={token} onChange={(e) => setTokenValue(e.target.value)} autoFocus />
         </div>
         <button type="submit" className="btn btn-primary" disabled={busy || !token.trim()}>Entrar</button>
+        <p className="muted small">¿No sabes cuál es? Se muestra al arrancar con <code>./scripts/paylab.sh up</code>, y puedes verlo otra vez con <code>./scripts/paylab.sh token</code>.</p>
         <p className="muted small">El token se guarda solo en sessionStorage de esta pestana.</p>
       </form>
     </main>

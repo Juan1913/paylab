@@ -11,6 +11,15 @@ Este repo construye el **entorno**. Las herramientas de monitoreo, ataque y defe
 - **Plano de control (Go) + panel (React)** en `http://localhost:8090`: estado de servicios, ejecutar escenarios **eligiendo las transacciones por minuto** (1 a 600000, llegada constante o Poisson) y el **limite de tasa** del nucleo en caliente, ver pagos/webhooks/fraude, accesos y registro de hallazgos. El resultado informa el ritmo pedido frente al logrado. Requiere `LAB_CONTROL_TOKEN` (en `.env`).
 - **Nube (`infra/`)**: módulos OpenTofu/Terraform para AWS y Azure (ECS/EKS, Container Apps/AKS) sobre LocalStack. Validados sin red (`fmt`, `validate`, `tofu test`); **no se ha probado `plan`/`apply`** porque LocalStack exige tu `LOCALSTACK_AUTH_TOKEN`. Ver `docs/infra.md`.
 
+## Inicio rápido
+
+```bash
+./scripts/paylab.sh up      # genera el .env si falta, levanta todo y muestra la URL del panel y el token
+./scripts/paylab.sh token   # vuelve a mostrar el token de acceso
+./scripts/paylab.sh down    # detiene (status: estado; reset: borra la base)
+```
+Requisitos: Docker con Compose v2. Abre el panel en http://localhost:8090 y pega el token que muestra el comando.
+
 ## Uso
 ```bash
 ./scripts/init-env.sh          # genera .env con secretos aleatorios (una vez)
