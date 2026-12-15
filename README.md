@@ -18,7 +18,7 @@ Este repo construye el **entorno**. Las herramientas de monitoreo, ataque y defe
 ./scripts/paylab.sh token   # vuelve a mostrar el token de acceso
 ./scripts/paylab.sh down    # detiene (status: estado; reset: borra la base)
 ```
-Requisitos: Docker con Compose v2. Abre el panel en http://localhost:8090 y pega el token que muestra el comando.
+Requisitos: Docker con Compose v2. `up` abre el navegador en el panel ya con la sesión iniciada (el token viaja en el fragmento `#token=`, que no llega al servidor ni a los logs, y se borra de la barra al entrar). Si no se abre solo, usa http://localhost:8090 y pega el token que muestra el comando. `PAYLAB_NO_OPEN=1` desactiva la apertura automática.
 
 ## Uso
 ```bash

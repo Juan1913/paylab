@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { ApiError, createClient } from './api/client';
 import { ClientContext } from './api/context';
-import { clearToken, getToken, isMockMode, setToken } from './lib/session';
+import { clearToken, consumeHashToken, getToken, isMockMode, setToken } from './lib/session';
 import LoginPage from './pages/LoginPage';
 
 const PlatformPage = lazy(() => import('./pages/PlatformPage'));
@@ -24,7 +24,7 @@ function readRoute(): RouteId {
 
 export default function App({ fetchImpl }: { fetchImpl?: typeof fetch }) {
   const mock = isMockMode();
-  const [authed, setAuthed] = useState(mock || getToken() !== null);
+  const [authed, setAuthed] = useState(() => { consumeHashToken(); return mock || getToken() !== null; });
   const [expired, setExpired] = useState(false);
   const [route, setRoute] = useState<RouteId>(readRoute);
 

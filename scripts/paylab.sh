@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # PayLab: punto de entrada unico. Uso: ./scripts/paylab.sh [up|down|status|token|reset]
+# PAYLAB_NO_OPEN=1 evita que se abra el navegador.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -22,7 +23,7 @@ banner() {
    Panel:       $PANEL
    Pasarela:    $GATEWAY   (solo accesible desde esta maquina)
 
-   Token de acceso al panel (pegalo en el campo "Token"):
+   Token de acceso (el navegador lo recibe solo; por si lo pide):
 
        $(token)
 
@@ -43,6 +44,18 @@ wait_panel() {
   return 1
 }
 
+# Abre el navegador ya con la sesion iniciada. El token va en el fragmento (#token=): no viaja al servidor ni a logs.
+open_browser() {
+  [ "${PAYLAB_NO_OPEN:-0}" = "1" ] && return 0
+  local url="$PANEL/#token=$(token)"
+  if command -v xdg-open >/dev/null 2>&1; then xdg-open "$url" >/dev/null 2>&1 &
+  elif command -v open >/dev/null 2>&1; then open "$url" >/dev/null 2>&1 &
+  elif command -v wslview >/dev/null 2>&1; then wslview "$url" >/dev/null 2>&1 &
+  else return 0
+  fi
+  echo "  Abriendo el panel en tu navegador (si no se abre, usa la direccion y el token de arriba)."
+}
+
 case "${1:-up}" in
   up)
     need docker
@@ -56,6 +69,7 @@ case "${1:-up}" in
     docker compose up -d --build
     wait_panel
     banner
+    open_browser
     ;;
   token) token ;;
   status) docker compose ps ;;
