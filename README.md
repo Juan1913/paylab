@@ -9,7 +9,6 @@ Este repo construye el **entorno**. Las herramientas de monitoreo, ataque y defe
 - **Perfiles de proveedor** (contrato, no marca; una API por perfil bajo `/<perfil>/...`): `generic` (listo) y, como **experimentales**, PlacetoPay, Mercado Pago, Wompi, Stripe, PayU Latam, PayPal y Transbank Webpay. Cada ficha en `docs/providers/<perfil>.md` separa lo cerrado con fuente oficial de las **decisiones de laboratorio** y los puntos aún no verificados; las tarjetas de prueba están en `docs/providers/<perfil>-cards.yaml`.
 - **Simulador (Go):** adquirente simulado, **emisor ficticio que habla ISO 8583 por TCP** (latencias por emisor, timeouts con reverso 0400 automático, stand-in, límites y saldos por tarjeta de laboratorio) y generador de pagos con escenarios (`simulator/scenarios/`). Ver `docs/contracts/issuer-v1.md`.
 - **Plano de control (Go) + panel (React)** en `http://localhost:8090`: estado de servicios, ejecutar escenarios **eligiendo las transacciones por minuto** (1 a 600000, llegada constante o Poisson) y el **limite de tasa** del nucleo en caliente, ver pagos/webhooks/fraude, accesos y registro de hallazgos. El resultado informa el ritmo pedido frente al logrado. Requiere `LAB_CONTROL_TOKEN` (en `.env`).
-- **Nube (`infra/`)**: módulos OpenTofu/Terraform para AWS y Azure (ECS/EKS, Container Apps/AKS) sobre LocalStack. Validados sin red (`fmt`, `validate`, `tofu test`); **no se ha probado `plan`/`apply`** porque LocalStack exige tu `LOCALSTACK_AUTH_TOKEN`. Ver `docs/infra.md`.
 
 ## Inicio rápido
 
@@ -25,7 +24,6 @@ Requisitos: Docker con Compose v2. El panel (http://localhost:8090) **entra dire
 docker compose up -d --build   # solo escucha en 127.0.0.1:8080
 ./scripts/smoke.sh             # 27 verificaciones de controles de seguridad (perfil genérico)
 ./scripts/init-env.sh --update # añade al .env las variables de perfiles nuevos (scripts/env.d/*.sh)
-./scripts/cloud-init.sh        # opcional: crea los contenedores de LocalStack (AWS/Azure)
 # humo por perfil: scripts/profile-smoke/<perfil>.sh (levanta su propio receptor; lee la cabecera del script)
 
 # escenarios de pago (desde el contenedor del simulador)

@@ -2,7 +2,7 @@ import type {
   Limits,
   LoadOptions,
   RunTarget,
-  Access, CloudRequest, CloudResources, Finding, FindingInput, FindingsSummary, Job, JobStarted,
+  Access, Finding, FindingInput, FindingsSummary, Job, JobStarted,
   Platform, Payment, FraudBlock, Webhook, Scenario, ServiceAction, Stats,
 } from './types';
 
@@ -91,8 +91,6 @@ export function createClient(opts: ClientOptions) {
       request<unknown>('POST', `/platform/services/${seg(name)}/${action}`),
     serviceLogs: (name: string, tail = 200) =>
       request<{ lines: string[] }>('GET', `/platform/services/${seg(name)}/logs${q({ tail })}`),
-    cloud: (req: CloudRequest) => request<JobStarted>('POST', '/cloud', req),
-    cloudResources: () => request<CloudResources>('GET', '/cloud/resources'),
     job: (id: string) => request<Job>('GET', `/jobs/${seg(id)}`),
     scenarios: async () => (await request<Scenario[] | null>('GET', '/scenarios')) ?? [],
     runScenario: (b: ({ name: string } | { yaml: string }) & Partial<LoadOptions> & Partial<RunTarget>) => request<JobStarted>('POST', '/scenarios/run', b),

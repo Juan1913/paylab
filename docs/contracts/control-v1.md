@@ -5,12 +5,9 @@ Auth: `Authorization: Bearer $LAB_CONTROL_TOKEN` en todo `/api/*` excepto `/api/
 
 ## Plataforma
 - `GET /api/health` -> `{"ok":true}`
-- `GET /api/platform` -> `{"stack":{"services":[{"name":"core","state":"running|exited|restarting|absent","health":"healthy|unhealthy|none","uptime_s":123,"mem_mb":210}]},"cloud":{"provider":"none|aws|azure","compute":"ecs|eks|container_apps|aks","region":"us-east-1","state":"down|starting|applying|up|destroying|error","last_error":null,"started_at":null},"profiles":[{"name":"generic","status":"ready|experimental|planned"}]}`
+- `GET /api/platform` -> `{"stack":{"services":[{"name":"core","state":"running|exited|restarting|absent","health":"healthy|unhealthy|none","uptime_s":123,"mem_mb":210}]},"profiles":[{"name":"generic","status":"ready|experimental|planned"}]}`
 - `POST /api/platform/services/{name}/{action}` action = `start|stop|restart` (solo servicios del proyecto compose `paylab`; lista blanca; acceso a Docker solo via proxy de socket con permisos minimos).
 - `GET /api/platform/services/{name}/logs?tail=200` -> `{"lines":["..."]}` (los logs ya no llevan secretos).
-- `POST /api/cloud` body `{"provider":"aws|azure","compute":"ecs|eks|container_apps|aks","region":"...","action":"apply|destroy"}` -> 202 `{"job_id":"..."}`. Una nube a la vez: si ya hay una activa y es otra, 409. Arranca el emulador (contenedor `localstack-aws` o `localstack-azure`), ejecuta OpenTofu/Terraform en `infra/<provider>` contra el emulador y actualiza el estado.
-- `GET /api/jobs/{id}` -> `{"id","kind":"cloud_apply|cloud_destroy|scenario","state":"running|ok|error","log_tail":["..."],"started_at","finished_at"}`
-- `GET /api/cloud/resources` -> `{"provider","resources":[{"type":"aws_kms_key","name":"vault","id":"..."}]}`
 
 ## Pagos y escenarios
 - `GET /api/scenarios` -> `[{"name":"basico","description":"...","payments":5}]` (lee `/scenarios/*.yaml`)

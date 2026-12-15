@@ -12,7 +12,6 @@ import (
 	"time"
 
 	"paylab/control/internal/api"
-	"paylab/control/internal/cloud"
 	"paylab/control/internal/config"
 	"paylab/control/internal/dockerapi"
 	"paylab/control/internal/findings"
@@ -49,11 +48,9 @@ func main() {
 		os.Exit(1)
 	}
 	js := jobs.NewStore(red)
-	cm := cloud.New(cloud.Config{InfraDir: cfg.InfraDir, DataDir: cfg.DataDir, Project: cfg.Project,
-		PluginDir: cfg.PluginDir, HealthTimeout: cfg.HealthTimeout, JobTimeout: cfg.JobTimeout}, dock, js, log)
 	sc := &scenarios.Service{Dir: cfg.ScenariosDir, SimURL: cfg.MerchantSim, Timeout: cfg.ScenarioTO, Jobs: js, Log: log,
 		HTTP: &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}
-	srv := api.New(&api.Server{Cfg: cfg, Log: log, Docker: dock, Cloud: cm, Jobs: js, Scen: sc, Findings: fs, Redact: red})
+	srv := api.New(&api.Server{Cfg: cfg, Log: log, Docker: dock, Jobs: js, Scen: sc, Findings: fs, Redact: red})
 
 	hs := &http.Server{
 		Addr:              cfg.Addr,

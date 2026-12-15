@@ -28,7 +28,6 @@ type Config struct {
 	DockerHost    string
 	Project       string
 	ScenariosDir  string
-	InfraDir      string
 	DataDir       string
 	PanelDir      string
 	Allowed       map[string]bool
@@ -39,9 +38,6 @@ type Config struct {
 	ControlURL    string
 	LogFiles      []string
 	Events        []string
-	PluginDir     string
-	HealthTimeout time.Duration
-	JobTimeout    time.Duration
 	ScenarioTO    time.Duration
 	Merchants     []Merchant
 }
@@ -100,7 +96,6 @@ func Load(get func(string) string) (*Config, error) {
 		DockerHost:    env(get, "DOCKER_HOST", "tcp://dockerproxy:2375"),
 		Project:       env(get, "COMPOSE_PROJECT", "paylab"),
 		ScenariosDir:  env(get, "SCENARIOS_DIR", "/scenarios"),
-		InfraDir:      env(get, "INFRA_DIR", "/infra"),
 		DataDir:       env(get, "DATA_DIR", "/data"),
 		PanelDir:      env(get, "PANEL_DIR", "/panel"),
 		RatePerSec:    envF(get, "RATE_PER_SEC", 20),
@@ -111,10 +106,6 @@ func Load(get func(string) string) (*Config, error) {
 		LogFiles:      split(env(get, "ACCESS_LOG_FILES", "./logs/core.json,./logs/edge-access.json")),
 		Events: split(env(get, "ACCESS_EVENTS",
 			"auth_failed,rate_limited,fraud_rule_hit,session_created,payment_approved,payment_declined,webhook_delivered,webhook_failed")),
-		PluginDir:     get("TOFU_PLUGIN_DIR"),
-		HealthTimeout: envD(get, "CLOUD_HEALTH_TIMEOUT", 180*time.Second),
-		JobTimeout:    envD(get, "CLOUD_JOB_TIMEOUT", 30*time.Minute),
-		ScenarioTO:    envD(get, "SCENARIO_TIMEOUT", 75*time.Minute),
 	}
 	if c.ControlToken == "" {
 		return nil, errors.New("LAB_CONTROL_TOKEN vacio: genera uno con `openssl rand -hex 32`")
@@ -137,7 +128,7 @@ func Load(get func(string) string) (*Config, error) {
 	if !strings.HasPrefix(c.DockerHost, "tcp://") && !strings.HasPrefix(c.DockerHost, "http://") {
 		return nil, errors.New("DOCKER_HOST debe ser tcp://host:puerto (proxy de socket); no se admite unix:// ni docker.sock")
 	}
-	allowed := "core,acquirer,merchantsim,edge,localstack-aws,localstack-azure"
+	allowed := "core,acquirer,merchantsim,edge"
 	c.Allowed = map[string]bool{}
 	for _, s := range split(env(get, "ALLOWED_SERVICES", allowed)) {
 		if !Protected[s] {
@@ -161,7 +152,7 @@ func (c *Config) SecretValues(get func(string) string) []string {
 	for _, m := range c.Merchants {
 		out = append(out, m.Key)
 	}
-	for _, k := range []string{"VAULT_KEY", "CHECKOUT_SECRET", "POSTGRES_PASSWORD", "LOCALSTACK_AUTH_TOKEN"} {
+	for _, k := range []string{"VAULT_KEY", "CHECKOUT_SECRET", "POSTGRES_PASSWORD"} {
 		if v := get(k); v != "" {
 			out = append(out, v)
 		}

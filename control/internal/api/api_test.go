@@ -15,7 +15,6 @@ import (
 	"time"
 
 	"paylab/control/internal/api"
-	"paylab/control/internal/cloud"
 	"paylab/control/internal/config"
 	"paylab/control/internal/dockerapi"
 	"paylab/control/internal/findings"
@@ -37,7 +36,6 @@ type fakeDocker struct {
 	posts   []string
 	running map[string]bool
 	srv     *httptest.Server
-	noAWS   bool
 }
 
 func newFakeDocker(t *testing.T) *fakeDocker {
@@ -51,10 +49,7 @@ func newFakeDocker(t *testing.T) *fakeDocker {
 		f.mu.Lock()
 		defer f.mu.Unlock()
 		var out []map[string]any
-		for _, n := range []string{"core", "db", "control", "dockerproxy", "merchantsim", "localstack-aws", "localstack-azure"} {
-			if n == "localstack-aws" && f.noAWS {
-				continue
-			}
+		for _, n := range []string{"core", "db", "control", "dockerproxy", "merchantsim"} {
 			st := "exited"
 			if f.running[n] {
 				st = "running"
@@ -108,7 +103,6 @@ func (f *fakeDocker) actions() []string {
 type env struct {
 	ts      *httptest.Server
 	docker  *fakeDocker
-	cloud   *cloud.Manager
 	logs    *bytes.Buffer
 	dataDir string
 	gate    string
@@ -118,27 +112,11 @@ type env struct {
 	scen    string
 }
 
-const fakeTofu = `#!/bin/sh
-case "$1" in
- init) echo "init ok";;
- apply) while [ ! -f "GATE" ]; do sleep 0.05; done; echo "apply ok";;
- destroy) echo "destroy ok";;
- show) echo '{"values":{"root_module":{"resources":[{"address":"aws_kms_key.vault","mode":"managed","type":"aws_kms_key","name":"vault","values":{"id":"key-1"}},{"address":"data.x.y","mode":"data","type":"x","name":"y","values":{}}],"child_modules":[{"resources":[{"address":"module.n.aws_s3_bucket.b","mode":"managed","type":"aws_s3_bucket","name":"b","values":{"id":"bkt"}}]}]}}}';;
-esac
-`
-
-func setup(t *testing.T, mut func(e *env, c *config.Config, cc *cloud.Config)) *env {
+func setup(t *testing.T, mut func(e *env, c *config.Config)) *env {
 	t.Helper()
 	e := &env{docker: newFakeDocker(t), logs: &bytes.Buffer{}, dataDir: t.TempDir(), coreReq: make(chan string, 16)}
 	root := t.TempDir()
 	e.gate = filepath.Join(root, "gate")
-	bin := filepath.Join(root, "tofu")
-	_ = os.WriteFile(bin, []byte(strings.ReplaceAll(fakeTofu, "GATE", e.gate)), 0o755)
-	infra := filepath.Join(root, "infra")
-	for _, p := range []string{"aws", "azure"} {
-		_ = os.MkdirAll(filepath.Join(infra, p), 0o755)
-		_ = os.WriteFile(filepath.Join(infra, p, "main.tf"), []byte("# fake"), 0o644)
-	}
 	e.scen = filepath.Join(root, "scenarios")
 	_ = os.MkdirAll(e.scen, 0o755)
 	_ = os.WriteFile(filepath.Join(e.scen, "basico.yaml"), []byte("# Flujo feliz de prueba.\nname: basico\npayments: 5\n"), 0o644)
@@ -171,16 +149,14 @@ func setup(t *testing.T, mut func(e *env, c *config.Config, cc *cloud.Config)) *
 	t.Cleanup(sim.Close)
 
 	cfg := &config.Config{ControlToken: ctrlTok, AdminToken: adminTok, CoreAdminURL: core.URL, MerchantSim: sim.URL,
-		Project: "paylab", ScenariosDir: e.scen, InfraDir: infra, DataDir: e.dataDir, PanelDir: e.panel,
-		Allowed:    map[string]bool{"core": true, "merchantsim": true, "localstack-aws": true, "localstack-azure": true},
+		Project: "paylab", ScenariosDir: e.scen, DataDir: e.dataDir, PanelDir: e.panel,
+		Allowed:    map[string]bool{"core": true, "merchantsim": true},
 		RatePerSec: 1000, RateBurst: 1000, AuthFailPerMn: 5, EdgeURL: "http://localhost:8080", ControlURL: "http://localhost:8090",
 		LogFiles: []string{"./logs/core.json"}, Events: []string{"auth_failed"},
 		Merchants: []config.Merchant{{Name: "Comercio demo 1", Profile: "generic", Key: "lab_sk_demo1"}}}
-	cc := &cloud.Config{InfraDir: infra, DataDir: e.dataDir, Project: "paylab", Binaries: []string{bin},
-		HealthTimeout: 3 * time.Second, PollEvery: 10 * time.Millisecond}
 	e.coreURL = core.URL
 	if mut != nil {
-		mut(e, cfg, cc)
+		mut(e, cfg)
 	}
 
 	log := logx.NewWriter("control", e.logs)
@@ -190,15 +166,14 @@ func setup(t *testing.T, mut func(e *env, c *config.Config, cc *cloud.Config)) *
 		t.Fatal(err)
 	}
 	js := jobs.NewStore(red)
-	e.cloud = cloud.New(*cc, dock, js, log)
 	fs, err := findings.Open(filepath.Join(e.dataDir, "findings.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	sc := &scenarios.Service{Dir: cfg.ScenariosDir, SimURL: cfg.MerchantSim, Timeout: 5 * time.Second, Jobs: js, Log: log, HTTP: http.DefaultClient}
-	srv := api.New(&api.Server{Cfg: cfg, Log: log, Docker: dock, Cloud: e.cloud, Jobs: js, Scen: sc, Findings: fs, Redact: red})
+	srv := api.New(&api.Server{Cfg: cfg, Log: log, Docker: dock, Jobs: js, Scen: sc, Findings: fs, Redact: red})
 	e.ts = httptest.NewServer(srv.Handler())
-	t.Cleanup(func() { e.ts.Close(); e.cloud.Wait() })
+	t.Cleanup(e.ts.Close)
 	return e
 }
 
@@ -310,7 +285,7 @@ func TestPlatformAndServices(t *testing.T) {
 			}
 		}
 	}
-	if !found || m["cloud"].(map[string]any)["state"] != "down" || m["cloud"].(map[string]any)["provider"] != "none" {
+	if !found {
 		t.Errorf("platform: %v", m)
 	}
 
@@ -359,119 +334,6 @@ func TestServiceLogsRedacted(t *testing.T) {
 	}
 	if c, _, _, _ := e.do(t, "GET", "/api/platform/services/core/logs?tail=99999", ""); c != 400 {
 		t.Errorf("tail grande: %d", c)
-	}
-}
-
-func TestCloudConcurrencyAndResources(t *testing.T) {
-	e := setup(t, nil)
-	c, m, _, _ := e.do(t, "POST", "/api/cloud", `{"provider":"aws","compute":"ecs","region":"us-east-1","action":"apply"}`)
-	if c != 202 {
-		t.Fatalf("apply: %d %v", c, m)
-	}
-	id := m["job_id"].(string)
-	// Mientras el job esta bloqueado: otra nube y la misma -> 409.
-	for _, body := range []string{
-		`{"provider":"azure","compute":"aks","region":"eastus","action":"apply"}`,
-		`{"provider":"aws","compute":"ecs","region":"us-east-1","action":"apply"}`,
-		`{"provider":"aws","compute":"ecs","region":"us-east-1","action":"destroy"}`,
-	} {
-		if c, m, _, _ := e.do(t, "POST", "/api/cloud", body); c != 409 || errCode(m) != "conflict" {
-			t.Fatalf("esperaba 409: %d %v", c, m)
-		}
-	}
-	_, pm, _, _ := e.do(t, "GET", "/api/platform", "")
-	if st := pm["cloud"].(map[string]any)["state"]; st != "applying" {
-		t.Errorf("estado durante apply: %v", st)
-	}
-	_ = os.WriteFile(e.gate, nil, 0o600)
-	j := e.waitJob(t, id)
-	if j["state"] != "ok" || j["kind"] != "cloud_apply" {
-		t.Fatalf("job: %v", j)
-	}
-	_, pm, _, _ = e.do(t, "GET", "/api/platform", "")
-	if st := pm["cloud"].(map[string]any); st["state"] != "up" || st["provider"] != "aws" || st["compute"] != "ecs" {
-		t.Errorf("cloud: %v", st)
-	}
-	if got := e.docker.actions(); len(got) == 0 || got[0] != "localstack-aws:start" {
-		t.Errorf("no arranco el emulador: %v", got)
-	}
-	_, rm, _, _ := e.do(t, "GET", "/api/cloud/resources", "")
-	res := rm["resources"].([]any)
-	if rm["provider"] != "aws" || len(res) != 2 || res[0].(map[string]any)["id"] != "key-1" || res[1].(map[string]any)["type"] != "aws_s3_bucket" {
-		t.Errorf("resources: %v", rm)
-	}
-	// Otra nube mientras aws esta up -> 409; destroy valido.
-	if c, _, _, _ := e.do(t, "POST", "/api/cloud", `{"provider":"azure","compute":"aks","region":"eastus","action":"apply"}`); c != 409 {
-		t.Errorf("azure con aws up: %d", c)
-	}
-	c, m, _, _ = e.do(t, "POST", "/api/cloud", `{"provider":"aws","compute":"ecs","region":"us-east-1","action":"destroy"}`)
-	if c != 202 {
-		t.Fatalf("destroy: %d", c)
-	}
-	if j := e.waitJob(t, m["job_id"].(string)); j["state"] != "ok" {
-		t.Fatalf("destroy job: %v", j)
-	}
-	_, pm, _, _ = e.do(t, "GET", "/api/platform", "")
-	if pm["cloud"].(map[string]any)["state"] != "down" {
-		t.Errorf("tras destroy: %v", pm["cloud"])
-	}
-	if got := e.docker.actions(); got[len(got)-1] != "localstack-aws:stop" {
-		t.Errorf("no detuvo el emulador: %v", got)
-	}
-	if !strings.Contains(e.logs.String(), `"event":"cloud_apply_started"`) {
-		t.Error("falta cloud_apply_started")
-	}
-	// Estado persistido.
-	if b, err := os.ReadFile(filepath.Join(e.dataDir, "cloud.json")); err != nil || !strings.Contains(string(b), `"down"`) {
-		t.Errorf("cloud.json: %v %s", err, b)
-	}
-}
-
-func TestCloudValidation(t *testing.T) {
-	e := setup(t, nil)
-	for _, b := range []string{
-		`{"provider":"gcp","compute":"ecs","region":"x","action":"apply"}`,
-		`{"provider":"aws","compute":"aks","region":"us-east-1","action":"apply"}`,
-		`{"provider":"aws","compute":"ecs","region":"us east; rm","action":"apply"}`,
-		`{"provider":"aws","compute":"ecs","region":"us-east-1","action":"nuke"}`,
-		`{"provider":"aws","compute":"ecs","region":"us-east-1","action":"apply","extra":1}`,
-		`not json`,
-	} {
-		if c, _, _, _ := e.do(t, "POST", "/api/cloud", b); c != 400 {
-			t.Errorf("%s -> %d", b, c)
-		}
-	}
-	if c, _, _, _ := e.do(t, "POST", "/api/cloud", `{"provider":"aws","compute":"ecs","region":"us-east-1","action":"destroy"}`); c != 409 {
-		t.Errorf("destroy sin nube: %d", c)
-	}
-	if c, _, _, _ := e.do(t, "POST", "/api/cloud", `{"x":"`+strings.Repeat("a", 70000)+`"}`); c != 413 {
-		t.Errorf("cuerpo grande: %d", c)
-	}
-}
-
-func TestCloudJobErrors(t *testing.T) {
-	// Sin binario.
-	e := setup(t, func(e *env, c *config.Config, cc *cloud.Config) { cc.Binaries = []string{"/nonexistent/tofu-xyz"} })
-	_, m, _, _ := e.do(t, "POST", "/api/cloud", `{"provider":"aws","compute":"ecs","region":"us-east-1","action":"apply"}`)
-	j := e.waitJob(t, m["job_id"].(string))
-	if j["state"] != "error" || !strings.Contains(j["error"].(string), "OpenTofu") {
-		t.Fatalf("sin binario: %v", j)
-	}
-	_, pm, _, _ := e.do(t, "GET", "/api/platform", "")
-	if cl := pm["cloud"].(map[string]any); cl["state"] != "error" || cl["last_error"] == nil {
-		t.Errorf("estado: %v", cl)
-	}
-	// Se puede reintentar tras el error (no queda busy) y destroy esta permitido.
-	if c, _, _, _ := e.do(t, "POST", "/api/cloud", `{"provider":"aws","compute":"ecs","region":"us-east-1","action":"destroy"}`); c != 202 {
-		t.Errorf("destroy tras error: %d", c)
-	}
-
-	// Emulador inexistente.
-	e2 := setup(t, func(e *env, c *config.Config, cc *cloud.Config) { e.docker.noAWS = true })
-	_, m, _, _ = e2.do(t, "POST", "/api/cloud", `{"provider":"aws","compute":"ecs","region":"us-east-1","action":"apply"}`)
-	j = e2.waitJob(t, m["job_id"].(string))
-	if j["state"] != "error" || !strings.Contains(j["error"].(string), "localstack-aws") {
-		t.Fatalf("sin emulador: %v", j)
 	}
 }
 

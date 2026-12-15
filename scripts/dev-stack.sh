@@ -40,7 +40,6 @@ networks:
   mgmt: {ipam: {config: [{subnet: 10.$A.3.0/24}]}}
   tools: {ipam: {config: [{subnet: 10.$A.4.0/24}]}}
   ui: {ipam: {config: [{subnet: 10.$A.5.0/24}]}}
-  cloudegress: {ipam: {config: [{subnet: 10.$A.6.0/24}]}}
 YML
     dc up -d --build db issuer acquirer core edge merchantsim
     echo "stack '$name' en http://localhost:$port  (env: $D/.env)";;

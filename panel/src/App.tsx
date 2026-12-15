@@ -92,7 +92,7 @@ export default function App({ fetchImpl }: { fetchImpl?: typeof fetch }) {
       <a className="skip" href="#main">Saltar al contenido</a>
       <div className="shell">
         <aside className="side">
-          <div className="brand"><svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.7 8 11 4.6-1.3 8-6 8-11V5l-8-3zm0 4.2 4.5 1.7v3.6c0 3-1.8 5.9-4.5 7.1-2.7-1.2-4.5-4.1-4.5-7.1V7.9L12 6.2z" /></svg><span>PayLab<small>Laboratorio de pagos</small></span></div>
+          <div className="brand"><svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.7 8 11 4.6-1.3 8-6 8-11V5l-8-3zm0 4.2 4.5 1.7v3.6c0 3-1.8 5.9-4.5 7.1-2.7-1.2-4.5-4.1-4.5-7.1V7.9L12 6.2z" /></svg><span>PayLab<small>Laboratorio de pagos</small></span></div>
           <nav aria-label="Principal">
             <ul>
               {ROUTES.map((r) => (

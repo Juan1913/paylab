@@ -14,7 +14,6 @@ import (
 	"strings"
 	"time"
 
-	"paylab/control/internal/cloud"
 	"paylab/control/internal/config"
 	"paylab/control/internal/dockerapi"
 	"paylab/control/internal/findings"
@@ -36,7 +35,6 @@ type Server struct {
 	Cfg      *config.Config
 	Log      *logx.Logger
 	Docker   dockerapi.API
-	Cloud    *cloud.Manager
 	Jobs     *jobs.Store
 	Scen     *scenarios.Service
 	Findings *findings.Store
@@ -68,8 +66,6 @@ func (s *Server) Handler() http.Handler {
 	a("GET /api/platform", s.platform)
 	a("POST /api/platform/services/{name}/{action}", s.serviceAction)
 	a("GET /api/platform/services/{name}/logs", s.serviceLogs)
-	a("POST /api/cloud", s.cloudApply)
-	a("GET /api/cloud/resources", s.cloudResources)
 	a("GET /api/jobs/{id}", s.getJob)
 
 	a("GET /api/scenarios", s.listScenarios)

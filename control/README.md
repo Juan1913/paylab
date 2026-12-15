@@ -8,7 +8,6 @@ API Go + panel estatico. Un solo proceso, escucha en :9300 (red `mgmt`/`app`). T
 - Tests: `go vet ./... && gofmt -l . && go test -race ./...`.
 
 ## Salida a internet
-`control` no necesita ruta a internet en ejecucion. Solo habla con `dockerproxy`, `core`, `merchantsim` (y OpenTofu contra el emulador). `tofu init` requiere un espejo local de providers (`TOFU_PLUGIN_DIR`).
 
 ## Modelo de amenaza
 Protege:
@@ -23,4 +22,3 @@ No protege:
 - Quien acceda al socket del host o al grupo `docker` (usuario local) elude todo esto. El proxy corre con el GID del socket.
 - `/api/access` entrega las claves de laboratorio a quien tenga el token de control: el token es la llave maestra del lab.
 - Con el puerto publicado, el limite por IP ve la IP del gateway (de nginx/Docker), no la del cliente real.
-- No hay TLS en loopback ni autenticacion multiusuario. OpenTofu ejecuta el codigo de `infra/`: lo que haya ahi corre con los permisos de `control` sobre el emulador.

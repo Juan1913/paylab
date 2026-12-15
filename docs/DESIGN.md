@@ -22,15 +22,12 @@ Laboratorio local de una pasarela de pagos realista y endurecida, con datos 100%
 | Núcleo de pagos | Java 21, Spring Boot, jPOS (ISO 8583) | Es el mundo de Evertec y los procesadores |
 | Plano de control y simulador | Go | Ligero y usado en MercadoLibre |
 | Panel | React + TypeScript | Decidido |
-| Infraestructura | Terraform (módulos `infra/aws` e `infra/azure`) | Mismo código contra el emulador y contra la nube real |
-| Emuladores de nube | LocalStack AWS y LocalStack for Azure | Verificar licencia vigente (AWS requiere token, plan Hobby no comercial; Azure en preview) |
 | Datos | PostgreSQL, Redis, cola SQS/Service Bus emulada | |
 | Ejecución | Docker Compose, con perfiles | |
 
 ## 3. Arquitectura lógica
 
 ```
- Panel (React) ──► Control (Go) ──► Terraform ──► Emulador de nube (AWS | Azure)
                       │                               │
                       │                    despliega como ECS|EKS | Container Apps|AKS
                       ▼                               ▼
@@ -127,12 +124,8 @@ Reglas de logging: nunca PAN, CVV, claves, tranKey ni cuerpos de tarjeta; solo B
 
 ## 8. Nube emulada y despliegue
 
-- El panel pide Terraform al plano de control contra el emulador elegido. **Una nube activa a la vez** por la memoria.
-- **AWS:** VPC y subredes (pública, app, CDE), ECS o EKS, RDS, KMS, Secrets Manager, SQS/SNS, S3, IAM, CloudTrail.
 - **Azure:** VNet y subredes, Container Apps o AKS, PostgreSQL, Key Vault, Service Bus, Storage, Entra ID donde el emulador lo permita.
-- Mismas imágenes de aplicación en ambas. Solo cambia la infraestructura.
 - Cada recurso se etiqueta con `paylab=true` para poder destruir el entorno completo.
-- El módulo de Terraform debe poder apuntar a una cuenta de nube real de pruebas del propio usuario. Ese uso queda fuera del lab y es responsabilidad de quien lo configure.
 
 ## 9. Puntos de conexión para herramientas externas
 
@@ -196,7 +189,6 @@ Cada punto se cierra con una fuente primaria y queda anotado en la ficha. Mientr
 ## 14. Riesgos y decisiones pendientes
 
 - **Memoria (8 a 16 GB):** Java más emuladores. Mitigar con perfiles ligeros y límites por contenedor.
-- **Dependencia de LocalStack:** licencia y token de terceros, y Azure en preview. Revisar antes de la fase 4 y mantener el módulo Terraform portable.
 - **Fidelidad frente a esfuerzo:** ocho perfiles son mucho trabajo. Se abordan de uno en uno, y el modelo canónico debe estabilizarse con el perfil Genérico y uno real antes de multiplicarlos.
 - **Documentación cambiante:** los proveedores cambian versiones. Cada perfil fija la versión de API que emula.
 - **Uso responsable:** el lab no debe apuntarse a sistemas ajenos. Todo ataque y toda auditoría ocurren dentro del entorno propio.

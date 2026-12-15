@@ -1,6 +1,6 @@
 // Mock de la API dentro del frontend (?mock=1 / VITE_MOCK=1). Todo dato es falso.
 import type {
-  Access, CloudCompute, CloudInfo, CloudResource, Finding, FraudBlock, Job, Payment, PaymentStatus, Platform, ScenarioResult, ServiceInfo, Webhook,
+  Access, Finding, FraudBlock, Job, Payment, PaymentStatus, Platform, ScenarioResult, ServiceInfo, Webhook,
 } from './types';
 
 interface MockJob { job: Job; t0: number; durationMs: number; steps: string[]; result?: ScenarioResult }
@@ -13,11 +13,8 @@ export function createMockFetch(): typeof fetch {
   const services: ServiceInfo[] = [
     ['acquirer', 'running', 'healthy', 3600, 40], ['control', 'running', 'healthy', 86400, 31], ['core', 'running', 'none', 86000, 412],
     ['db', 'running', 'healthy', 86400, 230], ['dockerproxy', 'running', 'none', 86400, 12], ['edge', 'running', 'none', 86400, 48],
-    ['localstack-aws', 'absent', 'none', 0, 0], ['localstack-azure', 'absent', 'none', 0, 0],
     ['merchantsim', 'running', 'healthy', 3600, 74], ['panelproxy', 'running', 'none', 86400, 9],
   ].map(([name, state, health, uptime_s, mem_mb]) => ({ name, state, health, uptime_s, mem_mb }) as ServiceInfo);
-  let cloud: CloudInfo = { provider: 'none', compute: null, region: 'us-east-1', state: 'down', last_error: null, started_at: null };
-  let resources: CloudResource[] = [];
   const jobs = new Map<string, MockJob>();
   let seq = 1;
   const findings: Finding[] = [
@@ -88,7 +85,7 @@ export function createMockFetch(): typeof fetch {
     if (path === '/platform') {
       const profiles = ['generic', 'placetopay', 'mercadopago', 'wompi', 'stripe', 'payu', 'paypal', 'transbank']
         .map((name, i) => ({ name, status: i === 0 ? 'ready' : 'experimental' }));
-      return json(200, { stack: { services }, cloud, profiles } as Platform);
+      return json(200, { stack: { services }, profiles } as Platform);
     }
     if ((m = path.match(/^\/platform\/services\/([^/]+)\/(start|stop|restart)$/)) && method === 'POST') {
       const [, name, action] = m;
@@ -106,29 +103,10 @@ export function createMockFetch(): typeof fetch {
         `{"ts":"${ago(i / 1440)}","level":"info","svc":"${name}","event":"${i % 7 === 0 ? 'rate_limited' : 'request'}","msg":"<img src=x onerror=alert(1)> peticion ${i}"}`);
       return json(200, { lines });
     }
-    if (path === '/cloud' && method === 'POST') {
-      const req = body as { provider: 'aws' | 'azure'; compute: CloudCompute; region: string; action: 'apply' | 'destroy' };
-      if (req.action === 'apply') {
-        if (cloud.provider !== 'none' && cloud.provider !== req.provider && cloud.state !== 'down') return err(409, 'cloud_busy', `Ya hay una nube activa (${cloud.provider}). Destruyela antes.`);
-        cloud = { provider: req.provider, compute: req.compute, region: req.region, state: 'applying', last_error: null, started_at: now() };
-        const id = startJob('cloud_apply', ['Arrancando emulador...', `tofu init (infra/${req.provider})`, 'tofu plan: 6 a crear', 'aws_kms_key.vault: creating', 'aws_s3_bucket.logs: creating', 'Apply complete! 6 added.'], 9000, undefined, () => {
-          cloud = { ...cloud, state: 'up' };
-          resources = [
-            { type: `${req.provider}_kms_key`, name: 'vault', id: 'key-0001' }, { type: `${req.provider}_bucket`, name: 'logs', id: 'paylab-logs' },
-            { type: `${req.provider}_${req.compute}`, name: 'core', id: 'svc-core' },
-          ];
-        });
-        return json(202, { job_id: id });
-      }
-      cloud = { ...cloud, state: 'destroying' };
-      const id = startJob('cloud_destroy', ['tofu destroy', 'Destroy complete! 6 destroyed.'], 5000, undefined, () => { cloud = { provider: 'none', compute: null, region: cloud.region, state: 'down', last_error: null, started_at: null }; resources = []; });
-      return json(202, { job_id: id });
-    }
     if ((m = path.match(/^\/jobs\/([^/]+)$/))) {
       const j = jobs.get(decodeURIComponent(m[1] ?? ''));
       return j ? json(200, view(j)) : err(404, 'not_found', 'Job no encontrado');
     }
-    if (path === '/cloud/resources') return json(200, { provider: cloud.provider, resources });
     if (path === '/scenarios') return json(200, scenarios);
     if (path === '/scenarios/run' && method === 'POST') {
       const name = typeof body['name'] === 'string' ? body['name'] : 'yaml-propio';

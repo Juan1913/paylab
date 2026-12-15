@@ -8,17 +8,6 @@ export interface ServiceInfo {
   uptime_s: number;
   mem_mb: number;
 }
-export type CloudProvider = 'none' | 'aws' | 'azure';
-export type CloudCompute = 'ecs' | 'eks' | 'container_apps' | 'aks';
-export type CloudState = 'down' | 'starting' | 'applying' | 'up' | 'destroying' | 'error';
-export interface CloudInfo {
-  provider: CloudProvider;
-  compute: CloudCompute | '' | null;
-  region: string;
-  state: CloudState;
-  last_error: string | null;
-  started_at: string | null;
-}
 export type ProfileStatus = 'ready' | 'experimental' | 'planned';
 export interface ProviderProfile {
   name: string;
@@ -26,20 +15,13 @@ export interface ProviderProfile {
 }
 export interface Platform {
   stack: { services: ServiceInfo[] };
-  cloud: CloudInfo;
   profiles: ProviderProfile[];
 }
 export type ServiceAction = 'start' | 'stop' | 'restart';
-export interface CloudRequest {
-  provider: 'aws' | 'azure';
-  compute: CloudCompute;
-  region: string;
-  action: 'apply' | 'destroy';
-}
 export interface JobStarted {
   job_id: string;
 }
-export type JobKind = 'cloud_apply' | 'cloud_destroy' | 'scenario';
+export type JobKind = 'scenario';
 export type JobState = 'running' | 'ok' | 'error';
 export interface Job {
   id: string;
@@ -50,15 +32,6 @@ export interface Job {
   finished_at: string | null;
   /** Solo en jobs de escenario terminados. */
   result?: ScenarioResult;
-}
-export interface CloudResource {
-  type: string;
-  name: string;
-  id: string;
-}
-export interface CloudResources {
-  provider: string;
-  resources: CloudResource[];
 }
 export interface Scenario {
   name: string;

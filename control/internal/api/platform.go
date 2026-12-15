@@ -12,7 +12,6 @@ import (
 	"sync"
 	"time"
 
-	"paylab/control/internal/cloud"
 	"paylab/control/internal/config"
 	"paylab/control/internal/dockerapi"
 	"paylab/control/internal/findings"
@@ -50,10 +49,8 @@ func (s *Server) platform(w http.ResponseWriter, r *http.Request) {
 		}
 		sort.Slice(svcs, func(i, j int) bool { return svcs[i].Name < svcs[j].Name })
 	}
-	st := s.Cloud.Status()
 	writeJSON(w, 200, map[string]any{
 		"stack":    map[string]any{"services": svcs},
-		"cloud":    st,
 		"profiles": profiles,
 	})
 }
@@ -208,34 +205,6 @@ func (s *Server) serviceLogs(w http.ResponseWriter, r *http.Request) {
 }
 
 // ---------- nube y jobs ----------
-
-func (s *Server) cloudApply(w http.ResponseWriter, r *http.Request) {
-	var req cloud.Request
-	if !decode(w, r, &req) {
-		return
-	}
-	id, err := s.Cloud.Submit(req)
-	switch {
-	case errors.Is(err, cloud.ErrInvalid):
-		writeErr(w, 400, "invalid_request", err.Error())
-	case errors.Is(err, cloud.ErrConflict):
-		writeErr(w, 409, "conflict", err.Error())
-	case err != nil:
-		writeErr(w, 500, "internal", "error interno")
-	default:
-		writeJSON(w, 202, map[string]any{"job_id": id})
-	}
-}
-
-func (s *Server) cloudResources(w http.ResponseWriter, r *http.Request) {
-	prov, res, err := s.Cloud.Resources(r.Context())
-	if err != nil {
-		s.Log.Warn("cloud_resources_failed", map[string]any{"error": s.Redact.Line(err.Error())})
-		writeErr(w, 502, "cloud_unavailable", s.Redact.Line(err.Error()))
-		return
-	}
-	writeJSON(w, 200, map[string]any{"provider": prov, "resources": res})
-}
 
 func (s *Server) getJob(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")

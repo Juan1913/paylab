@@ -22,8 +22,6 @@ fi
   echo "CHECKOUT_SECRET=$(hex 32)"
   echo "LAB_ADMIN_TOKEN=$(hex 24)"
   echo "LAB_CONTROL_TOKEN=$(hex 24)"
-  echo "# Token de LocalStack (cuenta propia; plan Hobby = uso no comercial). Vacio = la nube emulada no arrancara."
-  echo "LOCALSTACK_AUTH_TOKEN="
   echo "DOCKER_GID=$(stat -c %g /var/run/docker.sock 2>/dev/null || echo 999)"
   echo "PUBLIC_BASE_URL=http://localhost:8080"
   for n in 1 2; do

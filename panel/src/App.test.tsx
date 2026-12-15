@@ -11,7 +11,7 @@ const hasAuth = (init?: RequestInit) => !!(init?.headers as Record<string, strin
 const needsToken = (body: unknown) => (async (_u: unknown, init?: RequestInit) => hasAuth(init) ? res(200, body) : res(401, { error: { code: 'unauthorized', message: 'no' } })) as unknown as typeof fetch;
 
 describe('entrada automatica por fragmento', () => {
-  const platform = { stack: { services: [] }, cloud: { provider: 'none', compute: null, region: '', state: 'down', last_error: null, started_at: null }, profiles: [] };
+  const platform = { stack: { services: [] }, profiles: [] };
   it('toma #token=..., lo guarda, limpia la URL y entra sin pedirlo', async () => {
     sessionStorage.clear();
     window.history.replaceState(null, '', '/#token=lab_abcdefghijklmnop1234');
@@ -35,7 +35,7 @@ describe('modo abierto (el proxy del panel inyecta el token)', () => {
   it('entra sin pedir token si la API responde sin Authorization', async () => {
     sessionStorage.clear();
     window.history.replaceState(null, '', '/');
-    const platform = { stack: { services: [] }, cloud: { provider: 'none', compute: null, region: '', state: 'down', last_error: null, started_at: null }, profiles: [] };
+    const platform = { stack: { services: [] }, profiles: [] };
     render(<App fetchImpl={(async () => res(200, platform)) as unknown as typeof fetch} />);
     expect(await screen.findByRole('heading', { name: 'Plataforma' })).toBeInTheDocument();
     expect(screen.queryByLabelText(/Token de control/)).toBeNull();
@@ -44,7 +44,7 @@ describe('modo abierto (el proxy del panel inyecta el token)', () => {
 
 describe('login y 401', () => {
   it('guarda el token en sessionStorage tras validarlo', async () => {
-    const fetchImpl = needsToken({ stack: { services: [] }, cloud: { provider: 'none', compute: null, region: '', state: 'down', last_error: null, started_at: null }, profiles: [] });
+    const fetchImpl = needsToken({ stack: { services: [] }, profiles: [] });
     const u = userEvent.setup();
     render(<App fetchImpl={fetchImpl} />);
     await u.type(await screen.findByLabelText(/Token de control/), 'secreto');
