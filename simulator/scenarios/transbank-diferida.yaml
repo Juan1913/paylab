@@ -1,4 +1,4 @@
-# Webpay Plus REST v1.2 (Transbank): sin webhook; el comercio hace commit en el servidor (Finish) y consulta el estado.
+# Como Transbank, pero con captura diferida (el cobro se confirma después).
 # Tarjetas publicadas por Transbank (docs/providers/transbank-cards.yaml). Se omite la Redcompra 4511 3466 6003 7060 (no pasa Luhn).
 # Las Redcompra no tienen CVV publicado: el checkout del lab exige 3 digitos, se usa 123.
 name: transbank-diferida

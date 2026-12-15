@@ -1,4 +1,4 @@
-# Codigos de respuesta realistas del emisor ISO 8583 (docs/providers/issuer-cards.yaml). Solo tarjetas de resultado fijo.
+# Respuestas de un banco emisor: fondos insuficientes, tarjeta vencida, emisor caído y más.
 # Los codigos 55/57/62/41/43/12/13/58/75 el nucleo los trata como rechazo (DECLINED).
 name: emisor
 merchant: "1"

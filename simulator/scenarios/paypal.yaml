@@ -1,4 +1,4 @@
-# Trafico PayPal (Orders v2): OAuth2 -> crear orden -> pagina alojada -> captura -> consulta -> webhook firmado.
+# Pago estilo PayPal: orden, página de pago, captura y webhook firmado.
 # Tarjetas de docs/providers/paypal-cards.yaml. En PayPal el rechazo no genera webhook y la orden queda VOIDED,
 # que el driver mapea a CANCELLED (asi solo se esperan webhooks de los pagos aprobados).
 name: paypal

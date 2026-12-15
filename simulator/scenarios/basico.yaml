@@ -1,4 +1,4 @@
-# Flujo feliz: pocos pagos aprobados con la tarjeta de prueba estandar.
+# Flujo feliz: pocos pagos aprobados con una tarjeta de prueba.
 name: basico
 merchant: "1"
 payments: 5

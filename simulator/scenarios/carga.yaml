@@ -1,4 +1,4 @@
-# Carga sostenida contra el laboratorio (ajustar payments/rate_per_sec segun recursos).
+# Carga sostenida para medir la capacidad. Ajusta el ritmo con “Elegir transacciones por minuto”.
 name: carga
 merchant: "1"
 payments: 1000

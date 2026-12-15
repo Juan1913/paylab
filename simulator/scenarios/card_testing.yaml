@@ -1,4 +1,4 @@
-# Patron de abuso "card testing" contra NUESTRO laboratorio: muchos intentos de importe
+# Muchos intentos seguidos con importes distintos. Sirve para ver cómo reacciona la pasarela.
 # minimo con PAN distintos (BIN fijo, resto aleatorio, ~10% con Luhn invalido) desde la misma IP.
 # Util para ejercitar el motor de fraude, los limites de tasa (429) y los logs.
 name: card_testing

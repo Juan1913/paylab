@@ -1,7 +1,4 @@
-# Wompi Colombia (perfil wompi): trafico con la forma real de su API (merchants/info -> acceptance tokens ->
-# POST /transactions firmado -> pagina alojada -> GET /transactions/{id} -> evento transaction.updated).
-# Moneda COP; el monto va en centavos (amount_in_cents): 1.000.000..20.000.000 = COP 10.000..200.000.
-# Nota: la tarjeta declinada publicada por Wompi (4111...) hoy la aprueba el adquirente simulado; se usan las del laboratorio.
+# Pago estilo Wompi: aceptación, transacción, página de pago y evento firmado.
 name: wompi
 profile: wompi
 merchant: "1"

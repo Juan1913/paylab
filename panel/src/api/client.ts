@@ -2,7 +2,7 @@ import type {
   Limits,
   LoadOptions,
   RunTarget,
-  Access, Finding, FindingInput, FindingsSummary, Job, JobStarted,
+  Access, Job, JobStarted,
   Platform, Payment, FraudBlock, Webhook, Scenario, ServiceAction, Stats,
 } from './types';
 
@@ -102,11 +102,6 @@ export function createClient(opts: ClientOptions) {
     setLimits: (l: Partial<Pick<Limits, 'api_per_min' | 'checkout_per_min'>>) => request<Limits>('PATCH', '/limits', l),
     resetLimits: () => request<Limits>('DELETE', '/limits'),
     access: () => request<Access>('GET', '/access'),
-    findings: async () => (await request<Finding[] | null>('GET', '/findings')) ?? [],
-    createFinding: (f: FindingInput) => request<Finding>('POST', '/findings', f),
-    updateFinding: (id: string, f: Partial<FindingInput>) => request<Finding>('PATCH', `/findings/${seg(id)}`, f),
-    deleteFinding: (id: string) => request<unknown>('DELETE', `/findings/${seg(id)}`),
-    findingsSummary: () => request<FindingsSummary>('GET', '/findings/summary'),
   };
 }
 

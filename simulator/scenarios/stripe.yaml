@@ -1,4 +1,4 @@
-# Trafico con la API real de Stripe (Checkout Sessions, hosted_page): auth Bearer sk_test_, webhooks Stripe-Signature.
+# Pago estilo Stripe: sesión de Checkout, página de pago y webhook firmado.
 name: stripe
 profile: stripe
 merchant: "1"

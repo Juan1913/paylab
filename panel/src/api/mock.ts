@@ -1,6 +1,6 @@
 // Mock de la API dentro del frontend (?mock=1 / VITE_MOCK=1). Todo dato es falso.
 import type {
-  Access, Finding, FraudBlock, Job, Payment, PaymentStatus, Platform, ScenarioResult, ServiceInfo, Webhook,
+  Access, FraudBlock, Job, Payment, PaymentStatus, Platform, ScenarioResult, ServiceInfo, Webhook,
 } from './types';
 
 interface MockJob { job: Job; t0: number; durationMs: number; steps: string[]; result?: ScenarioResult }
@@ -17,12 +17,6 @@ export function createMockFetch(): typeof fetch {
   ].map(([name, state, health, uptime_s, mem_mb]) => ({ name, state, health, uptime_s, mem_mb }) as ServiceInfo);
   const jobs = new Map<string, MockJob>();
   let seq = 1;
-  const findings: Finding[] = [
-    { id: 'f1', title: 'Cabecera HSTS ausente en edge', severity: 'medium', control: 'PCI DSS 4.2.1', tool: 'zap', status: 'fixed', evidence: 'ZAP alerta 10035 en http://localhost:8080/\n<script>alert("no se ejecuta")</script>', created_at: ago(9), updated_at: ago(3), fixed_at: ago(3), verified_at: null },
-    { id: 'f2', title: 'Imagen base con CVE alto', severity: 'high', control: 'PCI DSS 6.3.3', tool: 'trivy', status: 'open', evidence: 'trivy image paylab/core: CVE-2025-0000 (falso)', created_at: ago(5), updated_at: ago(5), fixed_at: null, verified_at: null },
-    { id: 'f3', title: 'Politica de contrasenas debil en consola', severity: 'low', control: 'PCI DSS 8.3.6', tool: 'prowler', status: 'verified', evidence: 'Revalidado con prowler 5.x', created_at: ago(14), updated_at: ago(1), fixed_at: ago(6), verified_at: ago(1) },
-    { id: 'f4', title: 'Rate limiting sin umbral en /sessions', severity: 'critical', control: 'PCI DSS 6.4.1', tool: 'manual', status: 'open', evidence: '500 peticiones/s sin 429 (entorno propio).', created_at: ago(2), updated_at: ago(2), fixed_at: null, verified_at: null },
-  ];
   const statuses: PaymentStatus[] = ['APPROVED', 'DECLINED', 'THREEDS_REQUIRED', 'APPROVED', 'APPROVED', 'EXPIRED', 'CREATED', 'ERROR'];
   const payments: Payment[] = Array.from({ length: 40 }, (_, i) => ({
     id: `ses_mock${1000 + i}`, merchant: `Comercio demo ${(i % 2) + 1}`, profile: 'generic', reference: `SIM-mock-${i}`,
@@ -139,26 +133,6 @@ export function createMockFetch(): typeof fetch {
       return json(200, { sessions_by_status: by, approval_rate: 0.8, webhooks: { delivered: 10, pending: 1, failed: 1 }, fraud_blocks: fraud.length, volume_by_currency: { COP: 963252400 } });
     }
     if (path === '/access') return json(200, access);
-    if (path === '/findings' && method === 'GET') return json(200, findings);
-    if (path === '/findings' && method === 'POST') {
-      const f: Finding = { id: `f${seq++}`, title: '', severity: 'medium', control: '', tool: 'manual', status: 'open', evidence: '', ...(body as Partial<Finding>), created_at: now(), updated_at: now(), fixed_at: null, verified_at: null };
-      if (!f.title.trim()) return err(400, 'bad_request', 'El titulo es obligatorio');
-      findings.unshift(f);
-      return json(201, f);
-    }
-    if ((m = path.match(/^\/findings\/([^/]+)$/))) {
-      const idx = findings.findIndex((f) => f.id === decodeURIComponent(m?.[1] ?? ''));
-      const cur = findings[idx];
-      if (!cur) return err(404, 'not_found', 'Hallazgo no encontrado');
-      if (method === 'DELETE') { findings.splice(idx, 1); return json(200, { ok: true }); }
-      const patch = body as Partial<Finding>;
-      const next: Finding = { ...cur, ...patch, updated_at: now() };
-      if (next.status === 'fixed' && cur.status !== 'fixed') next.fixed_at = now();
-      if (next.status === 'verified' && cur.status !== 'verified') { next.verified_at = now(); next.fixed_at = next.fixed_at ?? now(); }
-      if (next.status === 'open') { next.fixed_at = null; next.verified_at = null; }
-      findings[idx] = next;
-      return json(200, next);
-    }
     return err(404, 'not_found', `Ruta no encontrada: ${path}`);
   };
 }

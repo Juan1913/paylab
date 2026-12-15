@@ -1,4 +1,4 @@
-# PayU Latam (Colombia): WebCheckout firmado (MD5) + Reports API + confirmacion (webhook form-urlencoded).
+# Pago estilo PayU Latam: formulario firmado, página de pago y confirmación por webhook.
 # Tarjetas de payu-cards.yaml (titular/CVV publicados por PayU). La regla REJECTED por titular/CVV solo la aplica la Payments API del nucleo;
 # en la pagina alojada (WebCheckout) decide el PAN en el adquirente simulado, asi que los rechazos usan los PAN de rechazo del laboratorio.
 # Importes en centavos de COP: 5.000 a 250.000 pesos.

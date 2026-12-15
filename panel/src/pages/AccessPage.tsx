@@ -30,9 +30,10 @@ export default function AccessPage() {
   const a = access.data;
   return (
     <div className="stack">
-      <h1>Accesos</h1>
-      <Alert tone="warn" title="Apunta tus herramientas solo a este entorno.">
-        Estas URLs y credenciales son de laboratorio. Escanear, atacar o auditar sistemas ajenos esta fuera del alcance de PayLab.
+      <h1>Comercios</h1>
+      <p className="muted">Las URLs y las claves de los comercios virtuales para integrar tu herramienta o tu app de prueba.</p>
+      <Alert tone="warn" title="Solo este entorno.">
+        Estas URLs y claves son de laboratorio. Usarlas contra sistemas ajenos queda fuera del alcance de PayLab.
       </Alert>
       <Loading error={access.error} loading={access.loading} onRetry={access.reload} />
       {a && (
@@ -43,14 +44,14 @@ export default function AccessPage() {
               <li>Control (este panel): <code>{a.control_url}</code> <CopyButton value={a.control_url} label="Copiar URL de control" /></li>
             </ul>
           </Card>
-          <Card title="Logs para tus herramientas (Wazuh, SIEM, etc.)">
+          <details className="advanced"><summary>Para herramientas externas: rutas de logs</summary><Card title="Logs">
             <ul className="plain">
               {a.log_files.map((f) => <li key={f}><code>{f}</code> <CopyButton value={f} label={`Copiar ruta ${f}`} /></li>)}
             </ul>
           </Card>
-          <Card title="Eventos de seguridad">
+          <Card title="Eventos registrados">
             <ul className="chips">{a.events.map((e) => <li key={e}><code>{e}</code></li>)}</ul>
-          </Card>
+          </Card></details>
           <Card title="Credenciales de comercio (laboratorio)">
             <p className="muted">Ocultas por defecto. Son claves falsas validas solo en este laboratorio.</p>
             <div className="table-wrap" role="region" aria-label="Credenciales de comercio" tabIndex={0}>

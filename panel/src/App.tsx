@@ -7,13 +7,11 @@ import LoginPage from './pages/LoginPage';
 const PlatformPage = lazy(() => import('./pages/PlatformPage'));
 const PaymentsPage = lazy(() => import('./pages/PaymentsPage'));
 const AccessPage = lazy(() => import('./pages/AccessPage'));
-const AuditPage = lazy(() => import('./pages/AuditPage'));
 
 const ROUTES = [
-  { id: 'platform', label: 'Plataforma' },
-  { id: 'payments', label: 'Pagos' },
-  { id: 'access', label: 'Accesos' },
-  { id: 'audit', label: 'Auditoria' },
+  { id: 'platform', label: 'Servicios' },
+  { id: 'payments', label: 'Probar pagos' },
+  { id: 'access', label: 'Comercios' },
 ] as const;
 
 const ICONS: Record<string, string> = {
@@ -112,7 +110,6 @@ export default function App({ fetchImpl }: { fetchImpl?: typeof fetch }) {
             {route === 'platform' && <PlatformPage />}
             {route === 'payments' && <PaymentsPage />}
             {route === 'access' && <AccessPage />}
-            {route === 'audit' && <AuditPage />}
           </Suspense>
         </main>
       </div>

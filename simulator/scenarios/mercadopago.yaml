@@ -1,4 +1,4 @@
-# Mercado Pago (Checkout Pro): preferencia -> init_point -> pagina alojada -> retorno -> GET /v1/payments/{id} + webhook firmado.
+# Pago estilo Mercado Pago: preferencia, página de pago, retorno y webhook firmado.
 # Importes en COP (centavos): 15 000 a 250 000 COP. Tarjetas del laboratorio que reproducen titulares APRO/OTHE/FUND/EXPI y 3DS
 # (ver docs/providers/mercadopago-cards.yaml; la tarjeta con emisor no disponible 4000000000000119 queda in_process y se omite).
 name: mercadopago

@@ -27,7 +27,7 @@ function StatsCards() {
   const s = stats.data;
   return (
     <Card
-      title="Estadisticas"
+      title="Resumen de pagos"
       actions={
         <>
           <label className="inline"><input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} /> Auto-refresco (5 s)</label>
@@ -106,13 +106,13 @@ function RateLimits({ tpm }: { tpm: number }) {
   );
 }
 
-function Scenarios() {
+const TPM_PRESETS = [30, 60, 300, 600, 1200, 3000, 6000];
+const STATE_TONE = { running: 'info', ok: 'ok', error: 'bad' } as const;
+const STATE_TEXT = { running: 'En curso', ok: 'Terminado', error: 'Con error' } as const;
+
+function Launcher() {
   const client = useClient();
   const list = useAsync(() => client.scenarios(), [client]);
-  const [yaml, setYaml] = useState('');
-  const [jobId, setJobId] = useState<string | null>(null);
-  const [label, setLabel] = useState('');
-  const [error, setError] = useState<string | null>(null);
   const plat = useAsync(() => client.platform(), [client]);
   const [profile, setProfile] = useState('');
   const [merchant, setMerchant] = useState<RunTarget['merchant']>('1');
@@ -121,12 +121,17 @@ function Scenarios() {
   const [tpm, setTpm] = useState(120);
   const [duration, setDuration] = useState(60);
   const [arrival, setArrival] = useState<LoadOptions['arrival']>('poisson');
+  const [yaml, setYaml] = useState('');
+  const [jobId, setJobId] = useState<string | null>(null);
+  const [label, setLabel] = useState('');
+  const [error, setError] = useState<string | null>(null);
   const { job, error: jobError } = useJob(client, jobId);
   const running = job?.state === 'running';
   const tpmOk = Number.isFinite(tpm) && tpm >= 1 && tpm <= 600000;
   const durOk = Number.isInteger(duration) && duration >= 1 && duration <= 3600;
   const loadOk = !custom || (tpmOk && durOk);
   const total = tpmOk && durOk ? Math.ceil((tpm * duration) / 60) : 0;
+  const sum = scenarioResult(job);
 
   const run = async (body: { name: string } | { yaml: string }, lbl: string) => {
     setError(null);
@@ -141,132 +146,150 @@ function Scenarios() {
     }
   };
 
-  const sum = scenarioResult(job);
+  const profiles = plat.data?.profiles ?? [];
   return (
-    <Card title="Escenarios">
-      <p className="muted">Los escenarios generan trafico solo contra este laboratorio, con tarjetas y datos de prueba.</p>
-      <fieldset className="stack" aria-label="Carga">
-        <legend>Carga</legend>
-        <div className="row">
+    <div className="stack">
+      <div className="flow">
+        <Card title="1. Qué probar">
           <Field label="Proveedor">
             {(id) => (
               <select id={id} value={profile} onChange={(e) => setProfile(e.target.value)}>
-                <option value="">El del escenario</option>
-                {(plat.data?.profiles ?? []).map((p) => <option key={p.name} value={p.name}>{p.name}{p.status !== 'ready' ? ` (${p.status})` : ''}</option>)}
+                <option value="">Según el escenario</option>
+                {profiles.map((p) => <option key={p.name} value={p.name}>{p.name}{p.status !== 'ready' ? ` (${p.status})` : ''}</option>)}
               </select>
             )}
           </Field>
-          <label className="row">
-            <input type="checkbox" checked={overrideMerchant} onChange={(e) => setOverrideMerchant(e.target.checked)} />
-            <span>Comercio</span>
+          <label className="inline">
+            <input type="checkbox" checked={overrideMerchant} onChange={(e) => setOverrideMerchant(e.target.checked)} /> Elegir comercio
           </label>
-          <select aria-label="Comercio virtual" disabled={!overrideMerchant} value={merchant} onChange={(e) => setMerchant(e.target.value as RunTarget['merchant'])}>
-            <option value="1">Comercio 1</option>
-            <option value="2">Comercio 2</option>
-          </select>
-        </div>
-        <p className="muted">Cada proveedor genera el trafico con SU API (autenticacion, firma y webhooks propios). Hay un escenario por proveedor con sus tarjetas de prueba.</p>
-        <label className="row">
-          <input type="checkbox" checked={custom} onChange={(e) => setCustom(e.target.checked)} />
-          <span>Elegir transacciones por minuto (si no, se usa el ritmo del escenario)</span>
-        </label>
-        {custom && (
-          <>
-            <div className="row">
-              <Field label="Transacciones por minuto">
-                {(id) => <input id={id} type="number" min={1} max={600000} step={1} value={tpm} onChange={(e) => setTpm(Number(e.target.value))} />}
-              </Field>
-              <Field label="Duracion (segundos)">
-                {(id) => <input id={id} type="number" min={1} max={3600} step={1} value={duration} onChange={(e) => setDuration(Number(e.target.value))} />}
-              </Field>
-              <Field label="Llegada">
-                {(id) => (
-                  <select id={id} value={arrival} onChange={(e) => setArrival(e.target.value as LoadOptions['arrival'])}>
-                    <option value="poisson">Poisson (rafagas, como trafico real)</option>
-                    <option value="constant">Constante (intervalos iguales)</option>
-                  </select>
-                )}
-              </Field>
-            </div>
-            <div className="row" role="group" aria-label="Valores rapidos">
-              {[30, 60, 300, 600, 1200, 3000, 6000].map((v) => (
-                <button key={v} type="button" className={`btn btn-sm${tpm === v ? ' btn-primary' : ''}`} onClick={() => setTpm(v)}>{formatNumber(v)}</button>
-              ))}
-            </div>
-            {loadOk ? (
-              <p className="muted">Se enviaran unos {formatNumber(total)} pagos en {duration} s ({(tpm / 60).toFixed(1)} por segundo).</p>
-            ) : (
-              <Alert tone="bad">Transacciones por minuto: 1 a 600000. Duracion: entero de 1 a 3600 s.</Alert>
-            )}
-            <RateLimits tpm={tpm} />
-          </>
-        )}
-      </fieldset>
-      <Loading error={list.error} loading={list.loading} onRetry={list.reload} />
-      <ul className="scenarios">
-        {(list.data ?? []).map((sc) => (
-          <li key={sc.name}>
-            <div>
-              <strong>{sc.name}</strong> <span className="muted">({sc.payments} pagos)</span>
-              <div>{sc.description}</div>
-            </div>
-            <button type="button" className="btn btn-primary btn-sm" disabled={running || !loadOk} aria-label={`Ejecutar ${sc.name}`} onClick={() => void run({ name: sc.name }, sc.name)}>
-              Ejecutar
-            </button>
-          </li>
-        ))}
-      </ul>
-      <Field label="O pega tu propio escenario YAML">
-        {(id) => <textarea id={id} rows={6} value={yaml} onChange={(e) => setYaml(e.target.value)} spellCheck={false} placeholder="name: mi-escenario" />}
-      </Field>
-      <div className="row">
-        <button type="button" className="btn" disabled={running || !yaml.trim() || !loadOk} onClick={() => void run({ yaml }, 'YAML propio')}>Ejecutar YAML</button>
-      </div>
-      {error && <Alert tone="bad">{error}</Alert>}
-      {jobId && (
-        <div className="stack">
-          <h3>Job {jobId} ({label}) {job && <Badge tone={job.state === 'ok' ? 'ok' : job.state === 'error' ? 'bad' : 'info'}>{job.state}</Badge>}</h3>
-          {jobError && <Alert tone="bad">{jobError}</Alert>}
-          <LogView lines={job?.log_tail ?? []} label="Progreso del escenario" />
-          {job?.state === 'ok' && !sum && <Alert tone="warn">El job termino sin `result` del simulador.</Alert>}
-          {sum && (
-            <div className="summary" aria-label="Resumen del resultado">
-              <h3>Resumen</h3>
-              <div className="stats">
-                {Object.entries(sum.by_status).map(([k, v]) => <Stat key={k} label={k} value={formatNumber(v)} />)}
+          {overrideMerchant && (
+            <select aria-label="Comercio virtual" value={merchant} onChange={(e) => setMerchant(e.target.value as RunTarget['merchant'])}>
+              <option value="1">Comercio 1</option>
+              <option value="2">Comercio 2</option>
+            </select>
+          )}
+          <p className="muted small">Cada proveedor usa su propia API, firma y webhooks.</p>
+        </Card>
+
+        <Card title="2. Cuánto tráfico">
+          <label className="inline">
+            <input type="checkbox" checked={custom} onChange={(e) => setCustom(e.target.checked)} /> Elegir transacciones por minuto
+          </label>
+          {!custom && <p className="muted">Se usa el ritmo que trae cada escenario.</p>}
+          {custom && (
+            <>
+              <div className="form-grid">
+                <Field label="Transacciones por minuto">
+                  {(id) => <input id={id} type="number" min={1} max={600000} step={1} value={tpm} onChange={(e) => setTpm(Number(e.target.value))} />}
+                </Field>
+                <Field label="Duración (segundos)">
+                  {(id) => <input id={id} type="number" min={1} max={3600} step={1} value={duration} onChange={(e) => setDuration(Number(e.target.value))} />}
+                </Field>
+                <Field label="Llegada">
+                  {(id) => (
+                    <select id={id} value={arrival} onChange={(e) => setArrival(e.target.value as LoadOptions['arrival'])}>
+                      <option value="poisson">Ráfagas (como tráfico real)</option>
+                      <option value="constant">Constante</option>
+                    </select>
+                  )}
+                </Field>
               </div>
-              <div className="stats">
-                <Stat label="Completados / solicitados" value={`${formatNumber(sum.completed)} / ${formatNumber(sum.requested)}`} />
-                <Stat label="Latencia p50" value={`${sum.latency_ms.p50} ms`} />
-                <Stat label="Latencia p95" value={`${sum.latency_ms.p95} ms`} />
-                <Stat label="Latencia max" value={`${sum.latency_ms.max} ms`} />
-                <Stat label="Webhooks recibidos / esperados" value={`${sum.webhooks.received} / ${sum.webhooks.expected}`} />
-                <Stat label="Webhooks faltantes" value={formatNumber(sum.webhooks.missing)} />
-                <Stat label="3DS vistos / esperados" value={`${sum.three_ds.seen} / ${sum.three_ds.expected}`} />
-                <Stat label="Errores" value={formatNumber(sum.errors)} />
-                <Stat label="Rate limited" value={formatNumber(sum.rate_limited)} />
-                <Stat label="Expectativas no cumplidas" value={formatNumber(sum.expectation_mismatches)} />
-                <Stat label="Duracion" value={`${(sum.duration_ms / 1000).toFixed(1)} s`} />
-                <Stat label="Pagos por segundo" value={sum.payments_per_sec.toFixed(1)} />
+              <div className="chips-row" role="group" aria-label="Valores rápidos">
+                {TPM_PRESETS.map((v) => (
+                  <button key={v} type="button" aria-pressed={tpm === v} className={`btn btn-sm${tpm === v ? ' btn-on' : ''}`} onClick={() => setTpm(v)}>{formatNumber(v)}/min</button>
+                ))}
               </div>
-              {sum.load && sum.load.target_tpm > 0 && (
-                <div className="stats" aria-label="Carga lograda">
-                  <Stat label="TPM pedidas" value={formatNumber(Math.round(sum.load.target_tpm))} />
-                  <Stat label="TPM logradas" value={formatNumber(Math.round(sum.load.achieved_tpm))} />
-                  <Stat label="Retraso max. de programacion" value={`${sum.load.max_schedule_lag_ms} ms`} />
-                  <Stat label="Llegada" value={sum.load.arrival === 'poisson' ? 'Poisson' : 'Constante'} />
-                  <Stat label="Trabajadores" value={formatNumber(sum.load.concurrency)} />
-                </div>
+              {loadOk ? (
+                <p className="muted">Se enviarán unos <strong>{formatNumber(total)}</strong> pagos en {duration} s ({(tpm / 60).toFixed(1)} por segundo).</p>
+              ) : (
+                <Alert tone="bad">Transacciones por minuto: 1 a 600000. Duración: entero de 1 a 3600 s.</Alert>
               )}
-              {sum.load?.saturated && <Alert tone="warn">El generador no pudo mantener el ritmo pedido (retraso &gt; 1 s o menos del 90% de lo pedido): el sistema bajo prueba, o el propio generador, esta saturado.</Alert>}
+            </>
+          )}
+        </Card>
+      </div>
+
+      <Card title="3. Elige un escenario" actions={<span className="muted small">{overrideMerchant ? `Comercio ${merchant}` : 'Comercio del escenario'}</span>}>
+        <Loading error={list.error} loading={list.loading} onRetry={list.reload} />
+        <ul className="scenario-grid">
+          {(list.data ?? []).map((sc) => (
+            <li key={sc.name} className="scn">
+              <div className="scn-head"><strong>{sc.name}</strong><span className="muted small">{sc.payments} pagos</span></div>
+              <p className="muted small">{sc.description}</p>
+              <button type="button" className="btn btn-primary btn-sm" disabled={running || !loadOk} aria-label={`Ejecutar ${sc.name}`} onClick={() => void run({ name: sc.name }, sc.name)}>
+                Ejecutar
+              </button>
+            </li>
+          ))}
+        </ul>
+        <details className="advanced">
+          <summary>Escenario propio (YAML)</summary>
+          <Field label="Pega tu escenario">
+            {(id) => <textarea id={id} rows={6} value={yaml} onChange={(e) => setYaml(e.target.value)} spellCheck={false} placeholder="name: mi-escenario" />}
+          </Field>
+          <div className="row">
+            <button type="button" className="btn" disabled={running || !yaml.trim() || !loadOk} onClick={() => void run({ yaml }, 'YAML propio')}>Ejecutar YAML</button>
+          </div>
+        </details>
+        {error && <Alert tone="bad">{error}</Alert>}
+      </Card>
+
+      {jobId && (
+        <Card title={`Resultado: ${label}`} actions={job && <Badge tone={STATE_TONE[job.state] ?? 'muted'}>{STATE_TEXT[job.state] ?? job.state}</Badge>}>
+          {jobError && <Alert tone="bad">{jobError}</Alert>}
+          {running && <p className="muted">El escenario se está ejecutando…</p>}
+          {sum && (
+            <>
+              <div className="stats">
+                <Stat label="Completados" value={`${formatNumber(sum.completed)} / ${formatNumber(sum.requested)}`} />
+                <Stat label="Aprobados" value={formatNumber(sum.by_status['APPROVED'] ?? 0)} />
+                <Stat label="Latencia p95" value={`${sum.latency_ms.p95} ms`} />
+                <Stat label="Webhooks recibidos" value={`${sum.webhooks.received} / ${sum.webhooks.expected}`} />
+              </div>
+              {sum.load?.saturated && <Alert tone="warn">El generador no pudo mantener el ritmo pedido: el sistema o el propio generador está saturado.</Alert>}
               {sum.rate_limited > 0 && <Alert tone="warn">{sum.rate_limited} peticiones recibieron 429 del limitador de tasa.</Alert>}
               {sum.webhooks.missing > 0 && <Alert tone="warn">Faltan {sum.webhooks.missing} webhooks.</Alert>}
               {sum.expectation_mismatches > 0 && <Alert tone="bad">{sum.expectation_mismatches} resultados no coinciden con lo esperado por el escenario.</Alert>}
-            </div>
+              <details className="advanced">
+                <summary>Detalle completo</summary>
+                <div className="stats">
+                  {Object.entries(sum.by_status).map(([k, v]) => <Stat key={k} label={k} value={formatNumber(v)} />)}
+                  <Stat label="Errores" value={formatNumber(sum.errors)} />
+                  <Stat label="Rate limited" value={formatNumber(sum.rate_limited)} />
+                  <Stat label="Latencia p50" value={`${sum.latency_ms.p50} ms`} />
+                  <Stat label="Latencia máx." value={`${sum.latency_ms.max} ms`} />
+                  <Stat label="3DS vistos / esperados" value={`${sum.three_ds.seen} / ${sum.three_ds.expected}`} />
+                  <Stat label="Webhooks faltantes" value={formatNumber(sum.webhooks.missing)} />
+                  <Stat label="Expectativas no cumplidas" value={formatNumber(sum.expectation_mismatches)} />
+                  <Stat label="Duración" value={`${(sum.duration_ms / 1000).toFixed(1)} s`} />
+                  <Stat label="Pagos por segundo" value={sum.payments_per_sec.toFixed(1)} />
+                </div>
+                {sum.load && sum.load.target_tpm > 0 && (
+                  <div className="stats" aria-label="Carga lograda">
+                    <Stat label="Pedidas por minuto" value={formatNumber(Math.round(sum.load.target_tpm))} />
+                    <Stat label="Logradas por minuto" value={formatNumber(Math.round(sum.load.achieved_tpm))} />
+                    <Stat label="Retraso máx. de programación" value={`${sum.load.max_schedule_lag_ms} ms`} />
+                    <Stat label="Llegada" value={sum.load.arrival === 'poisson' ? 'Ráfagas' : 'Constante'} />
+                  </div>
+                )}
+              </details>
+            </>
           )}
-        </div>
+          {job?.state === 'ok' && !sum && <Alert tone="warn">El escenario terminó sin resumen del simulador.</Alert>}
+          <details className="advanced">
+            <summary>Registro del escenario</summary>
+            <LogView lines={job?.log_tail ?? []} label="Progreso del escenario" />
+          </details>
+        </Card>
       )}
-    </Card>
+
+      <details className="advanced">
+        <summary>Ajustes avanzados</summary>
+        <div className="stack">
+          <RateLimits tpm={tpm} />
+        </div>
+      </details>
+    </div>
   );
 }
 
@@ -359,9 +382,15 @@ function Tables() {
 export default function PaymentsPage() {
   return (
     <div className="stack">
-      <h1>Pagos</h1>
+      <div className="page-head">
+        <div>
+          <h1>Probar pagos</h1>
+          <p className="muted">Elige qué proveedor probar, cuánto tráfico enviar y ejecuta un escenario. Los resultados aparecen debajo.</p>
+        </div>
+      </div>
+      <Launcher />
+      <h2 className="section-title">Actividad del laboratorio</h2>
       <StatsCards />
-      <Scenarios />
       <Tables />
     </div>
   );

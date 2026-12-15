@@ -1,4 +1,4 @@
-# PlacetoPay WebCheckout: createRequest -> pagina alojada -> getRequestInformation + notificacion firmada.
+# Pago estilo PlacetoPay: sesión, página de pago y notificación firmada.
 # Tarjetas publicadas por el proveedor (docs/providers/placetopay-cards.yaml). Importes en COP (unidades menores;
 # el driver envia el total en unidades mayores como WebCheckout).
 name: placetopay

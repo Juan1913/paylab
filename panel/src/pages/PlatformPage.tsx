@@ -214,8 +214,8 @@ export default function PlatformPage() {
     <div className="stack">
       <div className="page-head">
         <div>
-          <h1>Plataforma</h1>
-          <p className="muted">Estado del laboratorio y sus servicios. Todos los datos son falsos.</p>
+          <h1>Servicios</h1>
+          <p className="muted">Levanta, detén y revisa cada parte de la pasarela. Todos los datos son falsos.</p>
         </div>
       </div>
       <Services />

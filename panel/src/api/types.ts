@@ -134,24 +134,3 @@ export interface Access {
   events: string[];
   merchants: AccessMerchant[];
 }
-export type Severity = 'critical' | 'high' | 'medium' | 'low' | 'info';
-export type FindingStatus = 'open' | 'fixed' | 'verified';
-export interface Finding {
-  id: string;
-  title: string;
-  severity: Severity;
-  control: string;
-  tool: string;
-  status: FindingStatus;
-  evidence: string;
-  created_at: string;
-  updated_at: string;
-  fixed_at: string | null;
-  verified_at: string | null;
-}
-export type FindingInput = Pick<Finding, 'title' | 'severity' | 'control' | 'tool' | 'status' | 'evidence'>;
-export interface FindingsSummary {
-  total?: number;
-  by_status: Partial<Record<FindingStatus, number>>;
-  by_severity: Partial<Record<Severity, number>>;
-}
