@@ -25,6 +25,20 @@ function readRoute(): RouteId {
 export default function App({ fetchImpl }: { fetchImpl?: typeof fetch }) {
   const mock = isMockMode();
   const [authed, setAuthed] = useState(() => { consumeHashToken(); return mock || getToken() !== null; });
+  // Modo abierto: si el proxy del panel inyecta el token (acceso local), la API responde sin pedir nada.
+  const [probing, setProbing] = useState(() => !(mock || getToken() !== null));
+  useEffect(() => {
+    if (!probing) return;
+    let alive = true;
+    (async () => {
+      try {
+        const r = await (fetchImpl ?? fetch)('/api/platform', { headers: { Accept: 'application/json' }, cache: 'no-store' });
+        if (alive && r.ok) setAuthed(true);
+      } catch { /* sin servicio: se muestra el login */ }
+      if (alive) setProbing(false);
+    })();
+    return () => { alive = false; };
+  }, [probing, fetchImpl]);
   const [expired, setExpired] = useState(false);
   const [route, setRoute] = useState<RouteId>(readRoute);
 
@@ -59,6 +73,7 @@ export default function App({ fetchImpl }: { fetchImpl?: typeof fetch }) {
     }
   };
 
+  if (!authed && probing) return <p className="muted" role="status">Conectando...</p>;
   if (!authed) return <LoginPage onLogin={login} expired={expired} />;
 
   const logout = () => { clearToken(); setExpired(false); setAuthed(false); };

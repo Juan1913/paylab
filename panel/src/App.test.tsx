@@ -6,6 +6,9 @@ import { TOKEN_KEY } from './api/client';
 import { DataTable, LogView } from './components/ui';
 
 const res = (status: number, body: unknown) => new Response(JSON.stringify(body), { status });
+const hasAuth = (init?: RequestInit) => !!(init?.headers as Record<string, string> | undefined)?.['Authorization'];
+// Servidor que exige token (modo con login): 401 sin Authorization.
+const needsToken = (body: unknown) => (async (_u: unknown, init?: RequestInit) => hasAuth(init) ? res(200, body) : res(401, { error: { code: 'unauthorized', message: 'no' } })) as unknown as typeof fetch;
 
 describe('entrada automatica por fragmento', () => {
   const platform = { stack: { services: [] }, cloud: { provider: 'none', compute: null, region: '', state: 'down', last_error: null, started_at: null }, profiles: [] };
@@ -18,22 +21,33 @@ describe('entrada automatica por fragmento', () => {
     expect(sessionStorage.getItem(TOKEN_KEY)).toBe('lab_abcdefghijklmnop1234');
     expect(window.location.hash).toBe('');
   });
-  it('ignora un fragmento con formato no valido', () => {
+  it('ignora un fragmento con formato no valido', async () => {
     sessionStorage.clear();
     window.history.replaceState(null, '', '/#token=<script>x');
-    render(<App fetchImpl={(async () => res(200, platform)) as unknown as typeof fetch} />);
+    render(<App fetchImpl={needsToken(platform)} />);
     expect(sessionStorage.getItem(TOKEN_KEY)).toBeNull();
-    expect(screen.getByLabelText(/Token de control/)).toBeInTheDocument();
+    expect(await screen.findByLabelText(/Token de control/)).toBeInTheDocument();
     window.history.replaceState(null, '', '/');
+  });
+});
+
+describe('modo abierto (el proxy del panel inyecta el token)', () => {
+  it('entra sin pedir token si la API responde sin Authorization', async () => {
+    sessionStorage.clear();
+    window.history.replaceState(null, '', '/');
+    const platform = { stack: { services: [] }, cloud: { provider: 'none', compute: null, region: '', state: 'down', last_error: null, started_at: null }, profiles: [] };
+    render(<App fetchImpl={(async () => res(200, platform)) as unknown as typeof fetch} />);
+    expect(await screen.findByRole('heading', { name: 'Plataforma' })).toBeInTheDocument();
+    expect(screen.queryByLabelText(/Token de control/)).toBeNull();
   });
 });
 
 describe('login y 401', () => {
   it('guarda el token en sessionStorage tras validarlo', async () => {
-    const fetchImpl = (async () => res(200, { stack: { services: [] }, cloud: { provider: 'none', compute: null, region: '', state: 'down', last_error: null, started_at: null }, profiles: [] })) as unknown as typeof fetch;
+    const fetchImpl = needsToken({ stack: { services: [] }, cloud: { provider: 'none', compute: null, region: '', state: 'down', last_error: null, started_at: null }, profiles: [] });
     const u = userEvent.setup();
     render(<App fetchImpl={fetchImpl} />);
-    await u.type(screen.getByLabelText(/Token de control/), 'secreto');
+    await u.type(await screen.findByLabelText(/Token de control/), 'secreto');
     await u.click(screen.getByRole('button', { name: 'Entrar' }));
     await waitFor(() => expect(sessionStorage.getItem(TOKEN_KEY)).toBe('secreto'));
     expect(await screen.findByRole('heading', { name: 'Plataforma' })).toBeInTheDocument();
@@ -43,7 +57,7 @@ describe('login y 401', () => {
     const fetchImpl = (async () => res(401, { error: { code: 'unauthorized', message: 'no' } })) as unknown as typeof fetch;
     const u = userEvent.setup();
     render(<App fetchImpl={fetchImpl} />);
-    await u.type(screen.getByLabelText(/Token de control/), 'malo');
+    await u.type(await screen.findByLabelText(/Token de control/), 'malo');
     await u.click(screen.getByRole('button', { name: 'Entrar' }));
     expect(await screen.findByText('Token incorrecto.')).toBeInTheDocument();
     expect(sessionStorage.getItem(TOKEN_KEY)).toBeNull();

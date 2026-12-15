@@ -159,7 +159,12 @@ services:
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     tmpfs: [/tmp]
-    volumes: [./control/panelproxy.nginx.conf:/etc/nginx/nginx.conf:ro]
+    volumes: [./control/panelproxy.nginx.conf.template:/etc/nginx/templates/panelproxy.nginx.conf.template:ro]
+    environment:
+      NGINX_ENVSUBST_OUTPUT_DIR: /tmp
+      PANEL_OPEN: ${PAYLAB_PANEL_OPEN:-1}        # 1 = entra sin pedir token (solo local); 0 = pide LAB_CONTROL_TOKEN
+      LAB_CONTROL_TOKEN: ${LAB_CONTROL_TOKEN:?ejecuta ./scripts/init-env.sh}
+    command: ["nginx", "-c", "/tmp/panelproxy.nginx.conf", "-g", "daemon off;"]
     ports: ["127.0.0.1:8090:8080"]
     depends_on: [control]
     networks: [ui, mgmt]

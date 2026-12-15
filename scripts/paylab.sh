@@ -20,15 +20,8 @@ banner() {
   ============================================================
    PayLab esta listo
   ------------------------------------------------------------
-   Panel:       $PANEL
+   Panel:       $PANEL        (entra directo, sin login)
    Pasarela:    $GATEWAY   (solo accesible desde esta maquina)
-
-   Token de acceso (el navegador lo recibe solo; por si lo pide):
-
-       $(token)
-
-   Es una contrasena local: no la compartas. Para verla otra vez:
-       ./scripts/paylab.sh token
   ============================================================
 
 TXT
@@ -44,16 +37,16 @@ wait_panel() {
   return 1
 }
 
-# Abre el navegador ya con la sesion iniciada. El token va en el fragmento (#token=): no viaja al servidor ni a logs.
+# Abre el panel en el navegador.
 open_browser() {
   [ "${PAYLAB_NO_OPEN:-0}" = "1" ] && return 0
-  local url="$PANEL/#token=$(token)"
+  local url="$PANEL/"
   if command -v xdg-open >/dev/null 2>&1; then xdg-open "$url" >/dev/null 2>&1 &
   elif command -v open >/dev/null 2>&1; then open "$url" >/dev/null 2>&1 &
   elif command -v wslview >/dev/null 2>&1; then wslview "$url" >/dev/null 2>&1 &
   else return 0
   fi
-  echo "  Abriendo el panel en tu navegador (si no se abre, usa la direccion y el token de arriba)."
+  echo "  Abriendo el panel en tu navegador (si no se abre, entra a la direccion de arriba)."
 }
 
 case "${1:-up}" in

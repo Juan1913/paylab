@@ -1,3 +1,4 @@
+# PLANTILLA (envsubst al arrancar; ver docker-compose.yml): PANEL_OPEN y LAB_CONTROL_TOKEN.
 # Publica el panel/API de `control` en 127.0.0.1:8090 (via compose) sin dar salida a internet a control.
 # Imagen: nginxinc/nginx-unprivileged (usuario 101, read_only, escribe solo en /tmp).
 worker_processes 1;
@@ -28,9 +29,21 @@ http {
     # DNS embebido de Docker: el upstream se re-resuelve (si se recrea core/control, no queda una IP vieja).
     resolver 127.0.0.11 valid=5s ipv6=off;
 
+    # Acceso local sin login (PANEL_OPEN=1, por defecto): el proxy anade el token por detras. El puerto solo se publica en
+    # 127.0.0.1. Defensas: Host debe ser localhost/127.0.0.1 (frena DNS rebinding) y se bloquean las peticiones que cambian
+    # estado si vienen de otra pagina (Sec-Fetch-Site / Origin). Con PANEL_OPEN=0 el panel pide el token como antes.
+    map "${PANEL_OPEN}" $inject { "1" 1; default 0; }
+    map $inject $up_auth { 1 "Bearer ${LAB_CONTROL_TOKEN}"; default $http_authorization; }
+    map "$request_method:$http_sec_fetch_site" $xsite { default 0; "~^(POST|PATCH|DELETE):(cross-site|same-site)$" 1; }
+    map "$request_method:$http_origin" $xorigin { default 0; "~^(POST|PATCH|DELETE):(?!https?://(localhost|127\.0\.0\.1)(:[0-9]+)?$).+$" 1; }
+
     server {
         listen 8080;
         server_name _;
+
+        if ($host !~* ^(localhost|127\.0\.0\.1)$) { return 421; }
+        if ($xsite) { return 403; }
+        if ($xorigin) { return 403; }
 
         limit_req zone=perip burst=60 nodelay;
 
@@ -43,7 +56,8 @@ http {
             proxy_set_header Connection "";
             proxy_set_header Host $host;
             proxy_set_header X-Forwarded-For $remote_addr;
-            # Authorization y el resto de cabeceras del cliente se reenvian tal cual (no se tocan).
+            # Modo abierto: el token lo pone el proxy. Modo login: se reenvia el Authorization del cliente.
+            proxy_set_header Authorization $up_auth;
             proxy_connect_timeout 5s;
             proxy_send_timeout 30s;
             proxy_read_timeout 90s;     # acciones de Docker (stop/restart) pueden tardar

@@ -14,11 +14,10 @@ Este repo construye el **entorno**. Las herramientas de monitoreo, ataque y defe
 ## Inicio rápido
 
 ```bash
-./scripts/paylab.sh up      # genera el .env si falta, levanta todo y muestra la URL del panel y el token
-./scripts/paylab.sh token   # vuelve a mostrar el token de acceso
+./scripts/paylab.sh up      # genera el .env si falta, levanta todo y abre el panel en el navegador
 ./scripts/paylab.sh down    # detiene (status: estado; reset: borra la base)
 ```
-Requisitos: Docker con Compose v2. `up` abre el navegador en el panel ya con la sesión iniciada (el token viaja en el fragmento `#token=`, que no llega al servidor ni a los logs, y se borra de la barra al entrar). Si no se abre solo, usa http://localhost:8090 y pega el token que muestra el comando. `PAYLAB_NO_OPEN=1` desactiva la apertura automática.
+Requisitos: Docker con Compose v2. El panel (http://localhost:8090) **entra directo, sin login**: es una herramienta de pruebas y solo escucha en 127.0.0.1. Por detrás el proxy del panel añade el token de control (`LAB_CONTROL_TOKEN`) y solo acepta `Host` localhost y peticiones del propio panel (frena DNS rebinding y peticiones desde otras webs). Si prefieres que pida el token, pon `PAYLAB_PANEL_OPEN=0` en `.env` y recrea `panelproxy`. `PAYLAB_NO_OPEN=1` evita abrir el navegador. La seguridad que se practica en el laboratorio está en las pasarelas, no en el panel.
 
 ## Uso
 ```bash
