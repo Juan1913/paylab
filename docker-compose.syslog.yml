@@ -1,0 +1,25 @@
+# Salida opcional por syslog (RFC 5424) de TODOS los servicios, para cualquier SIEM/recolector
+# (Wazuh, Splunk, Elastic/Logstash, rsyslog, syslog-ng...). Sin cambios en el código.
+#
+#   SYSLOG_ADDRESS=udp://127.0.0.1:514 \
+#   docker compose -f docker-compose.yml -f docker-compose.syslog.yml up -d
+#
+# El daemon de Docker (en el anfitrión) envía los eventos, así que 127.0.0.1 es TU equipo.
+# Usa UDP (si el receptor no está, los contenedores arrancan igual; con TCP fallarían).
+# Para volver a lo normal: `docker compose up -d` sin este archivo.
+x-syslog: &syslog
+  driver: syslog
+  options:
+    syslog-address: ${SYSLOG_ADDRESS:-udp://127.0.0.1:514}
+    syslog-format: rfc5424
+    syslog-facility: local0
+    tag: "paylab/{{.Name}}"
+
+services:
+  core:        { logging: *syslog }
+  acquirer:    { logging: *syslog }
+  issuer:      { logging: *syslog }
+  merchantsim: { logging: *syslog }
+  control:     { logging: *syslog }
+  edge:        { logging: *syslog }
+  db:          { logging: *syslog }
