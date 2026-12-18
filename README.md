@@ -21,8 +21,10 @@ Requisitos: Docker con Compose v2. El panel (http://localhost:8090) **entra dire
 ## Uso
 ```bash
 ./scripts/init-env.sh          # genera .env con secretos aleatorios (una vez)
-docker compose up -d --build   # solo escucha en 127.0.0.1:8080
-./scripts/smoke.sh             # 27 verificaciones de controles de seguridad (perfil genérico)
+./scripts/gen-certs.sh         # CA de laboratorio y certificado TLS en ./certs (paylab.sh up lo hace solo)
+docker compose up -d --build   # entrada HTTPS en https://localhost:8443 (solo loopback)
+./scripts/smoke.sh             # 48 verificaciones: controles de seguridad, TLS y WAF (perfil genérico)
+# Para llamar a la pasarela desde tus herramientas: curl --cacert certs/ca.pem https://localhost:8443/...
 ./scripts/init-env.sh --update # añade al .env las variables de perfiles nuevos (scripts/env.d/*.sh)
 # humo por perfil: scripts/profile-smoke/<perfil>.sh (levanta su propio receptor; lee la cabecera del script)
 
@@ -49,10 +51,10 @@ Desde el panel (Pagos) se elige proveedor, comercio (1 o 2) y transacciones por 
 Decisiones de laboratorio: PayPal no emite webhook en rechazos (los rechazos se esperan como CANCELLED); Transbank no tiene webhook (el commit se hace en `Finish`); en PayU y Mercado Pago el resultado depende del titular, no del PAN; los PAN publicados con resultado contradictorio entre proveedores (p. ej. 4111111111111111) no se cargan en el adquirente.
 
 ## Arquitectura de red
-`edge` (único con puerto publicado, solo loopback) · `app` (núcleo, simulador, sin salida a internet) · `cde` (base, adquirente, emisor ISO 8583; aislada) · `mgmt` (control interno del emisor; reservada) · `tools` (para tus herramientas).
+`waf` (WAF ModSecurity + OWASP CRS en modo bloqueo y TLS 1.2/1.3: única entrada publicada, `127.0.0.1:8443`; el 8080 solo redirige a HTTPS) → `edge` (proxy interno con límite de tasa) · `app` (núcleo, simulador, sin salida a internet) · `cde` (base, adquirente, emisor ISO 8583; aislada) · `mgmt` (control interno del emisor; reservada) · `tools` (para tus herramientas).
 
 ## Conectar tus herramientas
-- **Logs JSON:** `./logs/core.json` (aplicación y eventos de seguridad), `./logs/edge-access.json` (proxy).
+- **Logs JSON:** `./logs/core.json` (aplicación y eventos de seguridad), `./logs/edge-access.json` y `edge-access.log` (proxy), `./logs/waf-audit.json` (bloqueos del WAF: regla, mensaje e IP; sin cabeceras ni cuerpos).
 - **Eventos de interés:** `auth_failed`, `rate_limited`, `fraud_rule_hit`, `session_not_found` (scope `other_merchant` = intento de acceso a sesión ajena), `csrf_rejected`, `webhook_failed`, `three_ds_failed_otp`.
 - **Métricas:** Prometheus en el puerto de gestión 8081 del núcleo (no publicado; accesible por red interna).
 - **Credenciales de comercio:** en `.env` (falsas, generadas localmente).
@@ -66,3 +68,8 @@ Decisiones de laboratorio: PayPal no emite webhook en rechazos (los rechazos se 
 - Los humos por perfil se validaron en stacks aislados; la regresión conjunta cubre el humo genérico y los escenarios.
 - El adquirente simulado aprueba toda tarjeta válida por Luhn que no esté listada: los `*-cards.yaml` de cada perfil aún no se cargan en él.
 - Puntos "NO VERIFICADO" por proveedor: ver la sección *Cierre de puntos abiertos* de cada ficha.
+
+## Licencia
+[MIT](LICENSE). PayLab es un laboratorio con datos 100 % falsos: no procesa dinero ni datos reales
+y está pensado para practicar sobre infraestructura propia. Las marcas de proveedores se mencionan
+solo para describir el contrato de API que se imita; no hay afiliación con ellas.

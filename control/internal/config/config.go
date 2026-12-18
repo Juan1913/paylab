@@ -102,7 +102,7 @@ func Load(get func(string) string) (*Config, error) {
 		RatePerSec:    envF(get, "RATE_PER_SEC", 20),
 		RateBurst:     envF(get, "RATE_BURST", 60),
 		AuthFailPerMn: envF(get, "AUTH_FAIL_PER_MIN", 10),
-		EdgeURL:       env(get, "EDGE_URL", "http://localhost:8080"),
+		EdgeURL:       env(get, "EDGE_URL", "https://localhost:8443"),
 		ControlURL:    env(get, "CONTROL_URL", "http://localhost:8090"),
 		LogFiles:      split(env(get, "ACCESS_LOG_FILES", "./logs/core.json,./logs/edge-access.json")),
 		Events: split(env(get, "ACCESS_EVENTS",
@@ -129,7 +129,7 @@ func Load(get func(string) string) (*Config, error) {
 	if !strings.HasPrefix(c.DockerHost, "tcp://") && !strings.HasPrefix(c.DockerHost, "http://") {
 		return nil, errors.New("DOCKER_HOST debe ser tcp://host:puerto (proxy de socket); no se admite unix:// ni docker.sock")
 	}
-	allowed := "core,acquirer,issuer,merchantsim,edge"
+	allowed := "core,acquirer,issuer,merchantsim,edge,waf"
 	c.Allowed = map[string]bool{}
 	for _, s := range split(env(get, "ALLOWED_SERVICES", allowed)) {
 		if !Protected[s] {

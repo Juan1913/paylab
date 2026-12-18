@@ -159,7 +159,7 @@ func setup(t *testing.T, mut func(e *env, c *config.Config)) *env {
 	cfg := &config.Config{ControlToken: ctrlTok, AdminToken: adminTok, CoreAdminURL: core.URL, MerchantSim: sim.URL,
 		Project: "paylab", ScenariosDir: e.scen, DataDir: e.dataDir, PanelDir: e.panel,
 		Allowed:    map[string]bool{"core": true, "merchantsim": true},
-		RatePerSec: 1000, RateBurst: 1000, AuthFailPerMn: 5, EdgeURL: "http://localhost:8080", ControlURL: "http://localhost:8090",
+		RatePerSec: 1000, RateBurst: 1000, AuthFailPerMn: 5, EdgeURL: "https://localhost:8443", ControlURL: "http://localhost:8090",
 		LogFiles: []string{"./logs/core.json"}, Events: []string{"auth_failed"},
 		Merchants: []config.Merchant{{Name: "Comercio demo 1", Profile: "generic", Key: "lab_sk_demo1"}}}
 	e.coreURL = core.URL
@@ -497,7 +497,7 @@ func TestAccess(t *testing.T) {
 	e := setup(t, nil)
 	c, m, _, _ := e.do(t, "GET", "/api/access", "")
 	ms := m["merchants"].([]any)
-	if c != 200 || len(ms) != 1 || ms[0].(map[string]any)["api_key"] != "lab_sk_demo1" || m["edge_url"] != "http://localhost:8080" {
+	if c != 200 || len(ms) != 1 || ms[0].(map[string]any)["api_key"] != "lab_sk_demo1" || m["edge_url"] != "https://localhost:8443" {
 		t.Errorf("access: %v", m)
 	}
 	if strings.Contains(e.logs.String(), "lab_sk_demo1") {

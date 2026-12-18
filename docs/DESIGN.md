@@ -6,7 +6,7 @@ Laboratorio local de una pasarela de pagos realista y endurecida, con datos 100%
 
 **Se construye:** el entorno. Pasarela, simulador de pagos, panel de control y despliegue en nube emulada.
 
-**No se construye:** herramientas de monitoreo, ataque o defensa (SIEM, escáneres, WAF, EDR). Cada quien trae las suyas y el lab solo ofrece dónde conectarlas (sección 9).
+**No se construye:** herramientas de monitoreo, ataque o defensa (SIEM, escáneres, EDR). El WAF y TLS sí forman parte de la pasarela (son lo que protege la entrada, como en producción), no una herramienta de práctica. Cada quien trae las suyas y el lab solo ofrece dónde conectarlas (sección 9).
 
 **Principios**
 1. Endurecido por defecto. No hay vulnerabilidades sembradas. Los hallazgos salen de auditar el sistema, como en un entorno real.
@@ -31,8 +31,8 @@ Laboratorio local de una pasarela de pagos realista y endurecida, con datos 100%
                       │                               │
                       │                    despliega como ECS|EKS | Container Apps|AKS
                       ▼                               ▼
-              Simulador (Go) ──────► Edge/API ──► Núcleo Java
-                (comercios,           (TLS,        ├─ Perfiles de proveedor (adaptadores)
+              Simulador (Go) ──────► WAF+TLS ─► Edge ─► Núcleo Java
+                (comercios,           (CRS,        ├─ Perfiles de proveedor (adaptadores)
                  escenarios)          ruteo)       ├─ Sesiones y checkout alojado
                                                    ├─ Simulador 3DS/ACS
                                                    ├─ Autorizador ─HTTP─► Adquirente ─ISO 8583/TCP─► Emisor simulado
@@ -109,7 +109,7 @@ Reglas de logging: nunca PAN, CVV, claves, tranKey ni cuerpos de tarjeta; solo B
 ## 7. Redes y Docker Compose
 
 ```
- red `edge`        puerto 8080 solo en 127.0.0.1: proxy TLS y ruteo
+ red `edge`        WAF (ModSecurity + OWASP CRS, TLS 1.2/1.3) en 127.0.0.1:8443 -> proxy interno (edge) con límite de tasa y ruteo; el 8080 solo redirige a HTTPS
  red `app`         núcleo (checkout, API, webhooks, fraude), simulador, control
  red `cde`         bóveda, autorizador, adquirente simulado, emisor simulado (ISO 8583), base de datos de tarjetas
  red `mgmt`        panel, plano de control, acceso a emuladores, control interno del emisor (`issuer-ctl:9301`)

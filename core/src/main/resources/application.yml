@@ -21,7 +21,7 @@ management:
 paylab:
   vault-key: ${VAULT_KEY}
   checkout-secret: ${CHECKOUT_SECRET}
-  public-base-url: ${PUBLIC_BASE_URL:http://localhost:8080}
+  public-base-url: ${PUBLIC_BASE_URL:https://localhost:8443}
   acquirer-url: ${ACQUIRER_URL:http://acquirer:9100}
   session-ttl-minutes: 30
   client-ip-header: X-Real-IP

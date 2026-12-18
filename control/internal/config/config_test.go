@@ -47,7 +47,7 @@ func TestLoadDefaultAllowedServices(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, n := range []string{"core", "acquirer", "issuer", "merchantsim", "edge"} {
+	for _, n := range []string{"core", "acquirer", "issuer", "merchantsim", "edge", "waf"} {
 		if !c.Allowed[n] {
 			t.Errorf("%s deberia estar permitido", n)
 		}

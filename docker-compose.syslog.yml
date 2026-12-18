@@ -22,4 +22,5 @@ services:
   merchantsim: { logging: *syslog }
   control:     { logging: *syslog }
   edge:        { logging: *syslog }
+  waf:         { logging: *syslog }
   db:          { logging: *syslog }

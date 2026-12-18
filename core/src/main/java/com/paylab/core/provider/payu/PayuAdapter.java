@@ -60,7 +60,7 @@ public class PayuAdapter implements ProviderAdapter {
             if (!key.matches("[A-Za-z0-9_]{6,32}")) throw new IllegalStateException("PAYU_" + n + "_API_KEY invalida (6-32, [A-Za-z0-9_], sin '~')");
             if (hm != null && !hm.isBlank() && hm.length() < 16) throw new IllegalStateException("PAYU_" + n + "_HMAC_SECRET demasiado corto");
             Set<String> hosts = new LinkedHashSet<>(Arrays.asList(System.getenv().getOrDefault("PAYU_" + n + "_RETURN_HOSTS", "localhost,merchantsim,payu-recv").split(",")));
-            try { String h = URI.create(System.getenv().getOrDefault("PUBLIC_BASE_URL", "http://localhost:8080")).getHost(); if (h != null) hosts.add(h); }
+            try { String h = URI.create(System.getenv().getOrDefault("PUBLIC_BASE_URL", "https://localhost:8443")).getHost(); if (h != null) hosts.add(h); }
             catch (IllegalArgumentException ignored) { }
             Map<String, String> cfg = new LinkedHashMap<>();
             cfg.put("merchant_id", mid); cfg.put("account_id", acc); cfg.put("api_login", login); cfg.put("api_key", key);

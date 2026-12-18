@@ -5,7 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 PANEL="http://localhost:8090"
-GATEWAY="http://localhost:8080"
+GATEWAY="https://localhost:8443"
 
 need() { command -v "$1" >/dev/null 2>&1 || { echo "Falta '$1'. Instalalo y vuelve a ejecutar." >&2; exit 1; }; }
 
@@ -59,6 +59,7 @@ case "${1:-up}" in
     else
       ./scripts/init-env.sh --update >/dev/null 2>&1 || true
     fi
+    ./scripts/gen-certs.sh
     docker compose up -d --build
     wait_panel
     banner

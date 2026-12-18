@@ -21,7 +21,7 @@ Auth: `Authorization: Bearer $LAB_CONTROL_TOKEN` en todo `/api/*` excepto `/api/
   - stats: `{"sessions_by_status":{"APPROVED":12},"approval_rate":0.82,"webhooks":{"delivered":10,"pending":1,"failed":0},"fraud_blocks":13,"volume_by_currency":{"COP":1234500}}`
 
 ## Accesos para herramientas del usuario
-- `GET /api/access` -> `{"edge_url":"http://localhost:8080","control_url":"http://localhost:8090","log_files":["./logs/core.json","./logs/edge-access.json"],"events":["auth_failed","rate_limited","fraud_rule_hit",...],"merchants":[{"name":"Comercio demo 1","profile":"generic","api_key":"lab_sk_..."}]}` (las claves son de laboratorio y salen del entorno; solo tras autenticar).
+- `GET /api/access` -> `{"edge_url":"https://localhost:8443","control_url":"http://localhost:8090","log_files":["./logs/core.json","./logs/edge-access.json"],"events":["auth_failed","rate_limited","fraud_rule_hit",...],"merchants":[{"name":"Comercio demo 1","profile":"generic","api_key":"lab_sk_..."}]}` (las claves son de laboratorio y salen del entorno; solo tras autenticar).
 
 ## Auditoria (hallazgos que registra el usuario)
 Persistidos en `/data/findings.json` (volumen).

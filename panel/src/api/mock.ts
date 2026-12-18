@@ -12,7 +12,7 @@ const PROTECTED = new Set(['core', 'db', 'edge', 'control', 'dockerproxy', 'pane
 export function createMockFetch(): typeof fetch {
   const services: ServiceInfo[] = [
     ['acquirer', 'running', 'healthy', 3600, 40], ['control', 'running', 'healthy', 86400, 31], ['core', 'running', 'none', 86000, 412],
-    ['db', 'running', 'healthy', 86400, 230], ['dockerproxy', 'running', 'none', 86400, 12], ['edge', 'running', 'none', 86400, 48],
+    ['db', 'running', 'healthy', 86400, 230], ['dockerproxy', 'running', 'none', 86400, 12], ['edge', 'running', 'none', 86400, 48], ['waf', 'running', 'healthy', 86400, 96],
     ['merchantsim', 'running', 'healthy', 3600, 74], ['panelproxy', 'running', 'none', 86400, 9],
   ].map(([name, state, health, uptime_s, mem_mb]) => ({ name, state, health, uptime_s, mem_mb, managed: !['db', 'control', 'dockerproxy', 'panelproxy'].includes(String(name)) }) as ServiceInfo);
   const jobs = new Map<string, MockJob>();
@@ -31,7 +31,7 @@ export function createMockFetch(): typeof fetch {
     id: 8 - i, session_id: `ses_mock${2000 + i}`, src_ip: '203.0.113.77', rule: 'card_testing_ip', action: 'block', created_at: ago(i / 6),
   }));
   const access: Access = {
-    edge_url: 'http://localhost:8080', control_url: 'http://localhost:8090',
+    edge_url: 'https://localhost:8443', control_url: 'http://localhost:8090',
     log_files: ['./logs/core.json', './logs/edge-access.json'],
     events: ['auth_failed', 'rate_limited', 'fraud_rule_hit', 'session_created', 'payment_approved', 'payment_declined', 'webhook_delivered', 'webhook_failed'],
     merchants: [

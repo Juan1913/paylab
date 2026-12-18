@@ -19,13 +19,14 @@ const FRIENDLY: Record<string, { title: string; desc: string }> = {
   issuer: { title: 'Emisor ISO 8583', desc: 'Banco emisor simulado: saldos, límites y latencias.' },
   acquirer: { title: 'Adquirente', desc: 'Autoriza los pagos y habla ISO 8583 con el emisor.' },
   core: { title: 'Núcleo de pagos', desc: 'La pasarela: sesiones, checkout, 3DS y webhooks.' },
-  edge: { title: 'Entrada (edge)', desc: 'Proxy público de la pasarela, en el puerto 8080.' },
+  waf: { title: 'WAF y TLS', desc: 'Entrada pública (HTTPS, puerto 8443): ModSecurity con reglas OWASP CRS en modo bloqueo.' },
+  edge: { title: 'Proxy interno (edge)', desc: 'Detrás del WAF: límite de tasa por IP y ruteo hacia el núcleo.' },
   merchantsim: { title: 'Comercios simulados', desc: 'Genera tráfico de pago y recibe los webhooks.' },
   control: { title: 'Control', desc: 'La API que usa este panel.' },
   panelproxy: { title: 'Acceso al panel', desc: 'Sirve este panel en el puerto 8090.' },
   dockerproxy: { title: 'Docker seguro', desc: 'Filtro de acceso a Docker para el control.' },
 };
-const ORDER = ['db', 'issuer', 'acquirer', 'core', 'edge', 'merchantsim'];
+const ORDER = ['db', 'issuer', 'acquirer', 'core', 'edge', 'waf', 'merchantsim'];
 const orderOf = (n: string) => { const i = ORDER.indexOf(n); return i < 0 ? 99 : i; };
 
 function Kpi({ label, value, unit, sub }: { label: string; value: string | number; unit?: string; sub?: string }) {

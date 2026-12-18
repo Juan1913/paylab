@@ -9,10 +9,12 @@ este mismo equipo. Todo con datos falsos y solo en `127.0.0.1`.
 | Origen | Dónde | Formato |
 |---|---|---|
 | Núcleo (`core`) | `logs/core.json` (rota por día y 50 MB, 7 días) | JSON, una línea por evento |
+| WAF (ModSecurity/CRS) | `logs/waf-audit.json` | JSON: solo lo bloqueado/relevante (regla, mensaje, IP); sin cabeceras ni cuerpos |
+| WAF | `logs/waf-error.log` | texto nginx |
 | Edge (nginx) | `logs/edge-access.log` | `combined` estándar (la ruta va sin tokens ni query) |
 | Edge (nginx) | `logs/edge-access.json` | JSON (`ts, src_ip, method, path, status, bytes, rt, ua, req_id`) |
 | Edge (nginx) | `logs/edge-error.log` | texto nginx estándar |
-| Todos los servicios | syslog RFC 5424 (opcional, ver abajo) | cada línea de stdout; core, edge, acquirer, issuer, merchantsim, control y db |
+| Todos los servicios | syslog RFC 5424 (opcional, ver abajo) | cada línea de stdout; core, waf, edge, acquirer, issuer, merchantsim, control y db |
 
 Eventos de seguridad del núcleo (campo `event`): `auth_failed`, `auth_ok`,
 `rate_limited`, `csrf_rejected`, `session_expired`, `session_not_found`,
@@ -47,8 +49,11 @@ volver a lo normal: `docker compose up -d` sin el archivo extra.
 - **Splunk**: Universal Forwarder con `[monitor:///RUTA/pay/logs]` (`sourcetype = _json`
   para los `.json`, `nginx:plus:access` o `access_combined` para el `.log`); o una entrada UDP.
   El marcador de tiempo del JSON es `ts`.
-- **Nessus** (en el mismo equipo): objetivo `127.0.0.1`, puertos `8080` (edge, la
-  pasarela) y `8090` (panel). El resto de servicios no se publican en el anfitrión.
+- **Nessus** (en el mismo equipo): objetivo `127.0.0.1`, puertos `8443` (la pasarela, HTTPS tras el
+  WAF), `8080` (solo redirige a HTTPS) y `8090` (panel). El edge y el resto de servicios no se
+  publican. Para que valide el certificado, importa `certs/ca.pem` (CA del laboratorio) o
+  desactiva la verificación en el escaneo. El WAF bloqueará parte de lo que lance un escáner:
+  es lo esperado (ver `logs/waf-audit.json`).
   Nessus Essentials es de uso no comercial.
 
 Los archivos de `logs/` son legibles por tu usuario (el contenedor escribe con otro

@@ -23,7 +23,7 @@ fi
   echo "LAB_ADMIN_TOKEN=$(hex 24)"
   echo "LAB_CONTROL_TOKEN=$(hex 24)"
   echo "DOCKER_GID=$(stat -c %g /var/run/docker.sock 2>/dev/null || echo 999)"
-  echo "PUBLIC_BASE_URL=http://localhost:8080"
+  echo "PUBLIC_BASE_URL=https://localhost:8443"
   for n in 1 2; do
     echo "MERCHANT_${n}_NAME=\"Comercio demo ${n}\""
     echo "MERCHANT_${n}_KEY=lab_sk_$(hex 4)_$(hex 16)"
