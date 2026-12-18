@@ -12,3 +12,5 @@ certs/
 *.tfstate
 *.tfstate.*
 .DS_Store
+security-lab/.cache/
+security-lab/reports/

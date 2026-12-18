@@ -3,7 +3,7 @@
 #   docker build -f control/Dockerfile.nopanel -t paylab-control:nopanel .
 # Identica a control/Dockerfile salvo que /panel contiene solo un index.html placeholder.
 #
-ARG GO_IMAGE=golang:1.24-alpine
+ARG GO_IMAGE=golang:1.26-alpine
 
 # ---- 1. Panel: placeholder (esta variante NO incluye el panel real) ----
 FROM ${TOOLS_IMAGE} AS panel

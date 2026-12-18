@@ -3,7 +3,7 @@
 #   docker build -f control/Dockerfile -t paylab-control:dev .
 # Requiere panel/ (Vite+React, salida panel/dist). Sin panel: control/Dockerfile.nopanel.
 #
-ARG GO_IMAGE=golang:1.24-alpine
+ARG GO_IMAGE=golang:1.26-alpine
 ARG NODE_IMAGE=node:22-alpine
 
 # ---- 1. Panel (React) ----

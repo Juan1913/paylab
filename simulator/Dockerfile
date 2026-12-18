@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 # Uso: docker build --build-arg CMD=acquirer   -t paylab-acquirer .
 #      docker build --build-arg CMD=merchantsim -t paylab-merchantsim .
-ARG GO_IMAGE=golang:1.24-alpine
+ARG GO_IMAGE=golang:1.26-alpine
 FROM ${GO_IMAGE} AS build
 ARG CMD
 WORKDIR /src
