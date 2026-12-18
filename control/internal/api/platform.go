@@ -24,6 +24,8 @@ type serviceInfo struct {
 	Health  string `json:"health"`
 	UptimeS int64  `json:"uptime_s"`
 	MemMB   int64  `json:"mem_mb"`
+	// Managed: la API puede iniciar/detener/reiniciar este servicio. Es la fuente de verdad del panel.
+	Managed bool `json:"managed"`
 }
 
 var profiles = []map[string]string{
@@ -45,7 +47,7 @@ func (s *Server) platform(w http.ResponseWriter, r *http.Request) {
 		s.Log.Warn("docker_unavailable", map[string]any{"error": s.Redact.Line(err.Error())})
 		svcs = []serviceInfo{}
 		for n := range s.Cfg.Allowed {
-			svcs = append(svcs, serviceInfo{Name: n, State: "absent", Health: "none"})
+			svcs = append(svcs, serviceInfo{Name: n, State: "absent", Health: "none", Managed: true})
 		}
 		sort.Slice(svcs, func(i, j int) bool { return svcs[i].Name < svcs[j].Name })
 	}
@@ -80,7 +82,7 @@ func (s *Server) services(ctx context.Context) ([]serviceInfo, error) {
 	var wg sync.WaitGroup
 	sem := make(chan struct{}, 6)
 	for i, n := range order {
-		out[i] = serviceInfo{Name: n, State: "absent", Health: "none"}
+		out[i] = serviceInfo{Name: n, State: "absent", Health: "none", Managed: s.Cfg.Allowed[n]}
 		c, ok := byName[n]
 		if !ok {
 			continue
@@ -95,7 +97,7 @@ func (s *Server) services(ctx context.Context) ([]serviceInfo, error) {
 			sem <- struct{}{}
 			defer func() { <-sem }()
 			if d, err := s.Docker.Inspect(ctx, c.ID); err == nil {
-				if d.Health == "healthy" || d.Health == "unhealthy" {
+				if d.Health == "healthy" || d.Health == "unhealthy" || d.Health == "starting" {
 					out[i].Health = d.Health
 				}
 				if !d.StartedAt.IsZero() && d.Running {

@@ -71,6 +71,7 @@ func (s *Server) Handler() http.Handler {
 	a("GET /api/scenarios", s.listScenarios)
 	a("POST /api/scenarios/run", s.runScenario)
 	a("GET /api/payments", s.proxy("/admin/payments", "limit", "status"))
+	a("GET /api/gateways", s.proxy("/admin/gateways"))
 	a("GET /api/webhooks", s.proxy("/admin/webhooks", "limit"))
 	a("GET /api/fraud", s.proxy("/admin/fraud", "limit"))
 	a("GET /api/stats", s.proxy("/admin/stats"))

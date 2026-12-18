@@ -2,7 +2,7 @@ import type {
   Limits,
   LoadOptions,
   RunTarget,
-  Access, Job, JobStarted,
+  Access, GatewaySummary, Job, JobStarted,
   Platform, Payment, FraudBlock, Webhook, Scenario, ServiceAction, Stats,
 } from './types';
 
@@ -98,6 +98,7 @@ export function createClient(opts: ClientOptions) {
     webhooks: (limit = 50) => request<Webhook[]>('GET', `/webhooks${q({ limit })}`),
     fraud: (limit = 50) => request<FraudBlock[]>('GET', `/fraud${q({ limit })}`),
     stats: () => request<Stats>('GET', '/stats'),
+    gateways: async () => { const r = await request<GatewaySummary[] | null>('GET', '/gateways'); return Array.isArray(r) ? r : []; },
     limits: () => request<Limits>('GET', '/limits'),
     setLimits: (l: Partial<Pick<Limits, 'api_per_min' | 'checkout_per_min'>>) => request<Limits>('PATCH', '/limits', l),
     resetLimits: () => request<Limits>('DELETE', '/limits'),

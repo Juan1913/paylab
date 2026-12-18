@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { Client } from '../api/client';
+import { ApiError, type Client } from '../api/client';
 import type { Job } from '../api/types';
 import { errMsg } from './hooks';
 
@@ -24,6 +24,13 @@ export function useJob(client: Client, jobId: string | null, onDone?: (j: Job) =
         else onDone?.(j);
       } catch (e) {
         if (!alive) return;
+        // 404: el control ya no tiene el trabajo (p. ej. se reinició: los trabajos viven en memoria).
+        // No seguir preguntando: sería un sondeo eterno con «En curso».
+        if (e instanceof ApiError && e.status === 404) {
+          setJob(null);
+          setError('Esta ejecución ya no existe en el control (se reinició mientras corría). Los pagos que llegaron quedan en Ejecución; puedes lanzar de nuevo.');
+          return;
+        }
         setError(errMsg(e));
         timer = window.setTimeout(() => void poll(), JOB_POLL_MS);
       }

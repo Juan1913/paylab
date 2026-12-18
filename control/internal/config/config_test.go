@@ -39,3 +39,22 @@ func TestLoadScenarioTimeoutFromEnv(t *testing.T) {
 		t.Fatalf("ScenarioTO = %v, quiero 10m", c.ScenarioTO)
 	}
 }
+
+// Los servicios que el panel muestra como gestionables deben estar permitidos por defecto
+// (issuer faltaba y reiniciarlo devolvia 404); los protegidos nunca lo estan.
+func TestLoadDefaultAllowedServices(t *testing.T) {
+	c, err := Load(baseEnv(nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, n := range []string{"core", "acquirer", "issuer", "merchantsim", "edge"} {
+		if !c.Allowed[n] {
+			t.Errorf("%s deberia estar permitido", n)
+		}
+	}
+	for n := range Protected {
+		if c.Allowed[n] {
+			t.Errorf("%s esta protegido y no puede estar permitido", n)
+		}
+	}
+}

@@ -58,9 +58,20 @@ export function Launcher({ profile }: { profile: string }) {
   return (
     <div className="stack">
       <Card title="Carga">
-        <label className="inline">
-          <input type="checkbox" checked={custom} onChange={(e) => setCustom(e.target.checked)} /> Elegir transacciones por minuto
-        </label>
+        <div className="options">
+          <label className="inline">
+            <input type="checkbox" checked={custom} onChange={(e) => setCustom(e.target.checked)} /> Elegir transacciones por minuto
+          </label>
+          <label className="inline">
+            <input type="checkbox" checked={overrideMerchant} onChange={(e) => setOverrideMerchant(e.target.checked)} /> Elegir comercio
+          </label>
+          {overrideMerchant && (
+            <select aria-label="Comercio virtual" value={merchant} onChange={(e) => setMerchant(e.target.value as RunTarget['merchant'])}>
+              <option value="1">Comercio 1</option>
+              <option value="2">Comercio 2</option>
+            </select>
+          )}
+        </div>
         {!custom && <p className="muted">Se usa el ritmo que trae cada escenario.</p>}
         {custom && (
           <>
@@ -91,15 +102,6 @@ export function Launcher({ profile }: { profile: string }) {
               <Alert tone="bad">Transacciones por minuto: 1 a 600000. Duración: entero de 1 a 3600 s.</Alert>
             )}
           </>
-        )}
-        <label className="inline">
-          <input type="checkbox" checked={overrideMerchant} onChange={(e) => setOverrideMerchant(e.target.checked)} /> Elegir comercio
-        </label>
-        {overrideMerchant && (
-          <select aria-label="Comercio virtual" value={merchant} onChange={(e) => setMerchant(e.target.value as RunTarget['merchant'])}>
-            <option value="1">Comercio 1</option>
-            <option value="2">Comercio 2</option>
-          </select>
         )}
       </Card>
 

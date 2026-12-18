@@ -1,12 +1,14 @@
 // Tipos del contrato control-v1 (docs/contracts/control-v1.md).
 export type ServiceState = 'running' | 'exited' | 'restarting' | 'absent';
-export type ServiceHealth = 'healthy' | 'unhealthy' | 'none';
+export type ServiceHealth = 'healthy' | 'unhealthy' | 'starting' | 'none';
 export interface ServiceInfo {
   name: string;
   state: ServiceState;
   health: ServiceHealth;
   uptime_s: number;
   mem_mb: number;
+  /** La API puede iniciar/detener/reiniciar este servicio (fuente de verdad: el control). */
+  managed: boolean;
 }
 export type ProfileStatus = 'ready' | 'experimental' | 'planned';
 export interface ProviderProfile {
@@ -133,4 +135,14 @@ export interface Access {
   log_files: string[];
   events: string[];
   merchants: AccessMerchant[];
+}
+
+/** Resumen por pasarela (GET /api/gateways): nombres de comercio, nunca claves. */
+export interface GatewaySummary {
+  profile: string;
+  merchants: string[];
+  payments: number;
+  approved: number;
+  declined: number;
+  last_payment: string | null;
 }

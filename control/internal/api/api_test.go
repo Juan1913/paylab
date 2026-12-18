@@ -35,11 +35,19 @@ type fakeDocker struct {
 	mu      sync.Mutex
 	posts   []string
 	running map[string]bool
+	health  map[string]string // sobrescribe la salud (por defecto healthy)
 	srv     *httptest.Server
 }
 
+func healthOf(m map[string]string, n string) string {
+	if h, ok := m[n]; ok {
+		return h
+	}
+	return "healthy"
+}
+
 func newFakeDocker(t *testing.T) *fakeDocker {
-	f := &fakeDocker{running: map[string]bool{"core": true, "db": true, "control": true, "dockerproxy": true, "merchantsim": true}}
+	f := &fakeDocker{health: map[string]string{}, running: map[string]bool{"core": true, "db": true, "control": true, "dockerproxy": true, "merchantsim": true}}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /containers/json", func(w http.ResponseWriter, r *http.Request) {
 		if !strings.Contains(r.URL.Query().Get("filters"), "com.docker.compose.project=paylab") {
@@ -63,7 +71,7 @@ func newFakeDocker(t *testing.T) *fakeDocker {
 		f.mu.Lock()
 		defer f.mu.Unlock()
 		_ = json.NewEncoder(w).Encode(map[string]any{"State": map[string]any{"Running": f.running[n], "StartedAt": time.Now().Add(-90 * time.Second).UTC().Format(time.RFC3339Nano),
-			"Health": map[string]string{"Status": "healthy"}}, "Config": map[string]any{"Tty": false}})
+			"Health": map[string]string{"Status": healthOf(f.health, n)}}, "Config": map[string]any{"Tty": false}})
 	})
 	mux.HandleFunc("POST /containers/{id}/{action}", func(w http.ResponseWriter, r *http.Request) {
 		n := strings.TrimPrefix(r.PathValue("id"), "id-")
@@ -278,8 +286,14 @@ func TestPlatformAndServices(t *testing.T) {
 	found := false
 	for _, s := range svcs {
 		sm := s.(map[string]any)
+		if sm["name"] == "dockerproxy" && sm["managed"] != false {
+			t.Errorf("dockerproxy esta protegido y no debe ser gestionable: %v", sm)
+		}
 		if sm["name"] == "core" {
 			found = true
+			if sm["managed"] != true {
+				t.Errorf("core es gestionable: %v", sm)
+			}
 			if sm["state"] != "running" || sm["health"] != "healthy" || sm["mem_mb"].(float64) != 200 || sm["uptime_s"].(float64) < 80 {
 				t.Errorf("core mal: %v", sm)
 			}
@@ -574,5 +588,30 @@ func TestLimitsValidation(t *testing.T) {
 	// Con valores validos la peticion llega al nucleo falso; lo importante: no es 400/401/403.
 	if c, _, _, _ := e.do(t, "PATCH", "/api/limits", `{"api_per_min":500}`); c == 400 || c == 401 || c == 403 {
 		t.Errorf("valor valido rechazado: %d", c)
+	}
+}
+
+// Un servicio que Docker marca como "starting" debe verse asi en el panel (barra de progreso).
+func TestPlatformReportsStartingHealth(t *testing.T) {
+	e := setup(t, nil)
+	e.docker.mu.Lock()
+	e.docker.health["core"] = "starting"
+	e.docker.mu.Unlock()
+	c, m, _, _ := e.do(t, "GET", "/api/platform", "")
+	if c != 200 {
+		t.Fatal(c)
+	}
+	for _, s := range m["stack"].(map[string]any)["services"].([]any) {
+		if sm := s.(map[string]any); sm["name"] == "core" && sm["health"] != "starting" {
+			t.Errorf("core deberia estar starting: %v", sm)
+		}
+	}
+}
+
+func TestGatewaysIsProxiedToCore(t *testing.T) {
+	e := setup(t, nil)
+	e.do(t, "GET", "/api/gateways", "")
+	if got := <-e.coreReq; got != "/admin/gateways|"+adminTok {
+		t.Errorf("peticion al nucleo: %q", got)
 	}
 }

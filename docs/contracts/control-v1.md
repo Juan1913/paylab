@@ -5,7 +5,8 @@ Auth: `Authorization: Bearer $LAB_CONTROL_TOKEN` en todo `/api/*` excepto `/api/
 
 ## Plataforma
 - `GET /api/health` -> `{"ok":true}`
-- `GET /api/platform` -> `{"stack":{"services":[{"name":"core","state":"running|exited|restarting|absent","health":"healthy|unhealthy|none","uptime_s":123,"mem_mb":210}]},"profiles":[{"name":"generic","status":"ready|experimental|planned"}]}`
+- `GET /api/platform` -> `{"stack":{"services":[{"name":"core","state":"running|exited|restarting|absent","health":"healthy|unhealthy|starting|none","uptime_s":123,"mem_mb":210,"managed":true}]},"profiles":[{"name":"generic","status":"ready|experimental|planned"}]}`
+- `GET /api/gateways` -> `[{"profile":"wompi","merchants":["Comercio Wompi lab 1"],"payments":10,"approved":9,"declined":1,"last_payment":"2026-12-16T15:00:00Z|null"}]` (por pasarela; solo nombres de comercio, nunca claves ni configuracion)
 - `POST /api/platform/services/{name}/{action}` action = `start|stop|restart` (solo servicios del proyecto compose `paylab`; lista blanca; acceso a Docker solo via proxy de socket con permisos minimos).
 - `GET /api/platform/services/{name}/logs?tail=200` -> `{"lines":["..."]}` (los logs ya no llevan secretos).
 

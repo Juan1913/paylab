@@ -14,7 +14,7 @@ export function createMockFetch(): typeof fetch {
     ['acquirer', 'running', 'healthy', 3600, 40], ['control', 'running', 'healthy', 86400, 31], ['core', 'running', 'none', 86000, 412],
     ['db', 'running', 'healthy', 86400, 230], ['dockerproxy', 'running', 'none', 86400, 12], ['edge', 'running', 'none', 86400, 48],
     ['merchantsim', 'running', 'healthy', 3600, 74], ['panelproxy', 'running', 'none', 86400, 9],
-  ].map(([name, state, health, uptime_s, mem_mb]) => ({ name, state, health, uptime_s, mem_mb }) as ServiceInfo);
+  ].map(([name, state, health, uptime_s, mem_mb]) => ({ name, state, health, uptime_s, mem_mb, managed: !['db', 'control', 'dockerproxy', 'panelproxy'].includes(String(name)) }) as ServiceInfo);
   const jobs = new Map<string, MockJob>();
   let seq = 1;
   const statuses: PaymentStatus[] = ['APPROVED', 'DECLINED', 'THREEDS_REQUIRED', 'APPROVED', 'APPROVED', 'EXPIRED', 'CREATED', 'ERROR'];
@@ -131,6 +131,18 @@ export function createMockFetch(): typeof fetch {
       const by: Record<string, number> = {};
       payments.forEach((p) => { by[p.status] = (by[p.status] ?? 0) + 1; });
       return json(200, { sessions_by_status: by, approval_rate: 0.8, webhooks: { delivered: 10, pending: 1, failed: 1 }, fraud_blocks: fraud.length, volume_by_currency: { COP: 963252400 } });
+    }
+    if (path === '/gateways') {
+      const seen = new Map<string, { merchants: Set<string>; payments: number; approved: number; declined: number; last: string | null }>();
+      payments.forEach((p) => {
+        const g = seen.get(p.profile) ?? { merchants: new Set<string>(), payments: 0, approved: 0, declined: 0, last: null };
+        g.merchants.add(p.merchant); g.payments += 1;
+        if (p.status === 'APPROVED') g.approved += 1;
+        if (p.status === 'DECLINED') g.declined += 1;
+        if (!g.last || p.created_at > g.last) g.last = p.created_at;
+        seen.set(p.profile, g);
+      });
+      return json(200, [...seen].map(([profile, g]) => ({ profile, merchants: [...g.merchants], payments: g.payments, approved: g.approved, declined: g.declined, last_payment: g.last })));
     }
     if (path === '/access') return json(200, access);
     return err(404, 'not_found', `Ruta no encontrada: ${path}`);

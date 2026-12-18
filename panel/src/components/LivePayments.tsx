@@ -75,7 +75,7 @@ export function LivePayments({ profile }: { profile?: string }) {
             <Table caption="Pagos" head={['Hora', 'ID', 'Comercio', 'Referencia', 'Importe', 'Estado', 'Tarjeta', '3DS', 'Código']}>
               {shown.map((p) => (
                 <tr key={p.id}>
-                  <td>{formatDate(p.created_at)}</td><td><Id v={p.id} /></td><td>{p.merchant}</td><td>{p.reference}</td>
+                  <td>{formatDate(p.created_at)}</td><td><Id v={p.id} /></td><td>{p.merchant}</td><td><span className="ref" title={p.reference}>{p.reference}</span></td>
                   <td className="num">{formatMoney(p.amount, p.currency)}</td>
                   <td><Badge tone={PAY_TONE[p.status] ?? 'muted'}>{PAYMENT_LABEL[p.status] ?? p.status}</Badge></td>
                   <td>{p.brand ? `${p.brand} ${p.bin}...${p.last4}` : '-'}</td><td>{p.three_ds}</td><td>{p.response_code}</td>

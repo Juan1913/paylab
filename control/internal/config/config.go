@@ -129,7 +129,7 @@ func Load(get func(string) string) (*Config, error) {
 	if !strings.HasPrefix(c.DockerHost, "tcp://") && !strings.HasPrefix(c.DockerHost, "http://") {
 		return nil, errors.New("DOCKER_HOST debe ser tcp://host:puerto (proxy de socket); no se admite unix:// ni docker.sock")
 	}
-	allowed := "core,acquirer,merchantsim,edge"
+	allowed := "core,acquirer,issuer,merchantsim,edge"
 	c.Allowed = map[string]bool{}
 	for _, s := range split(env(get, "ALLOWED_SERVICES", allowed)) {
 		if !Protected[s] {

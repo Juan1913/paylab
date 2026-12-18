@@ -29,6 +29,33 @@ public class AdminController {
             WHERE (?::text IS NULL OR s.status = ?) ORDER BY s.created_at DESC LIMIT ?""")
             .params(status, status, limit(limit)).query().listOfRows();
     }
+    /** Resumen por pasarela: comercios (solo nombre), pagos y ultimo pago. Nunca claves ni configuracion del perfil. */
+    @GetMapping("/gateways")
+    List<Map<String, Object>> gateways() {
+        Map<String, Map<String, Object>> by = new LinkedHashMap<>();
+        db.sql("SELECT name, profile FROM merchants ORDER BY profile, name").query().listOfRows().forEach(r -> {
+            Map<String, Object> g = by.computeIfAbsent(String.valueOf(r.get("profile")), k -> newGateway(k));
+            @SuppressWarnings("unchecked") List<String> names = (List<String>) g.get("merchants");
+            names.add(String.valueOf(r.get("name")));
+        });
+        db.sql("""
+            SELECT m.profile, count(*) AS payments,
+                   count(*) FILTER (WHERE s.status = 'APPROVED') AS approved,
+                   count(*) FILTER (WHERE s.status = 'DECLINED') AS declined,
+                   max(s.created_at) AS last_payment
+            FROM payment_sessions s JOIN merchants m ON m.id = s.merchant_id GROUP BY m.profile""").query().listOfRows().forEach(r -> {
+            Map<String, Object> g = by.computeIfAbsent(String.valueOf(r.get("profile")), k -> newGateway(k));
+            g.put("payments", r.get("payments")); g.put("approved", r.get("approved"));
+            g.put("declined", r.get("declined")); g.put("last_payment", r.get("last_payment"));
+        });
+        return List.copyOf(by.values());
+    }
+    private static Map<String, Object> newGateway(String profile) {
+        Map<String, Object> g = new LinkedHashMap<>();
+        g.put("profile", profile); g.put("merchants", new java.util.ArrayList<String>());
+        g.put("payments", 0L); g.put("approved", 0L); g.put("declined", 0L); g.put("last_payment", null);
+        return g;
+    }
     @GetMapping("/webhooks")
     List<Map<String, Object>> webhooks(@RequestParam(defaultValue = "50") int limit) {
         return db.sql("SELECT id, type, session_id, profile, status, attempts, last_http, created_at FROM webhook_events ORDER BY created_at DESC LIMIT ?")

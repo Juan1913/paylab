@@ -63,3 +63,15 @@ export function formatMoney(minor: number | null | undefined, currency: string):
   const v = (minor / 100).toLocaleString('es-CO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   return `${v} ${currency}`;
 }
+
+/** "hace 5 min", "hace 3 h"... Sin fecha: "Sin pagos". */
+export function formatAgo(iso: string | null | undefined, now: number = Date.now()): string {
+  if (!iso) return 'Sin pagos';
+  const t = Date.parse(iso);
+  if (!Number.isFinite(t)) return '-';
+  const s = Math.max(0, Math.floor((now - t) / 1000));
+  if (s < 60) return 'hace unos segundos';
+  if (s < 3600) return `hace ${Math.floor(s / 60)} min`;
+  if (s < 86400) return `hace ${Math.floor(s / 3600)} h`;
+  return `hace ${Math.floor(s / 86400)} d`;
+}
